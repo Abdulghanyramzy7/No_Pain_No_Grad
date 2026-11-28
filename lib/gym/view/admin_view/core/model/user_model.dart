@@ -132,4 +132,61 @@ class UserModel {
         return 'Terminated';
     }
   }
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'phone': phone,
+        'email': email,
+        'role': role.name,
+        'status': status.name,
+        'joinedDate': joinedDate,
+        'subscriptionPlan': subscriptionPlan,
+        'subscriptionStartDate': subscriptionStartDate?.toIso8601String(),
+        'renewalDate': renewalDate?.toIso8601String(),
+        'daysElapsed': daysElapsed,
+        'coachId': coachId,
+        'coachName': coachName,
+        'specialization': specialization,
+        'capacity': capacity,
+        'clientIds': clientIds,
+        'clientNames': clientNames,
+        'clientsCount': clientsCount,
+        'shift': shift,
+        'contractStartDate': contractStartDate?.toIso8601String(),
+        'contractEndDate': contractEndDate?.toIso8601String(),
+        'permissions': permissions,
+      };
+
+  factory UserModel.fromMap(Map<String, dynamic> m) => UserModel(
+        id: m['id'] ?? '',
+        name: m['name'] ?? '',
+        phone: m['phone'] ?? '',
+        email: m['email'],
+        role: UserRole.values.byName(m['role'] ?? 'client'),
+        status: AccountStatus.values.byName(m['status'] ?? 'active'),
+        joinedDate: m['joinedDate'] ?? '',
+        subscriptionPlan: m['subscriptionPlan'],
+        subscriptionStartDate: m['subscriptionStartDate'] == null
+            ? null
+            : DateTime.tryParse(m['subscriptionStartDate']),
+        renewalDate: m['renewalDate'] == null
+            ? null
+            : DateTime.tryParse(m['renewalDate']),
+        daysElapsed: m['daysElapsed'],
+        coachId: m['coachId'],
+        coachName: m['coachName'],
+        specialization: m['specialization'],
+        capacity: m['capacity'],
+        clientIds: (m['clientIds'] as List?)?.cast<String>(),
+        clientNames: (m['clientNames'] as List?)?.cast<String>(),
+        clientsCount: m['clientsCount'],
+        shift: m['shift'],
+        contractStartDate: m['contractStartDate'] == null
+            ? null
+            : DateTime.tryParse(m['contractStartDate']),
+        contractEndDate: m['contractEndDate'] == null
+            ? null
+            : DateTime.tryParse(m['contractEndDate']),
+        permissions: (m['permissions'] as Map?)?.cast<String, bool>(),
+      );
 }

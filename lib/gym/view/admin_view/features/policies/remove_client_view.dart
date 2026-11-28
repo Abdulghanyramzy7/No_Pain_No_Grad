@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/Edit_Prices&History/view/Edit_Prices&History_page.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/control_on_users/view/usermanagement_page.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/gym_occupancy/gym_occupancy_view.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/overview/view/overview_page.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/clinet_model.dart';
-
 
 class RemoveClientScreen extends StatefulWidget {
   final ClientModel client;
@@ -24,7 +24,6 @@ class RemoveClientScreen extends StatefulWidget {
 }
 
 class _RemoveClientScreenState extends State<RemoveClientScreen> {
-
   //  متغير الحالة ودالة فتح وقفل القائمة
   bool _isDrawerOpen = false;
   void _toggleDrawer() => setState(() => _isDrawerOpen = !_isDrawerOpen);
@@ -55,8 +54,9 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
 
     return Scaffold(
       //backgroundColor: const Color(0xFFD5F1EC), // لون خلفية التطبيق Mint
-      body: Stack(
-        children:[ Container( width: double.infinity,
+      body: Stack(children: [
+        Container(
+          width: double.infinity,
           height: double.infinity,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
@@ -86,7 +86,8 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: IconButton(
-                          icon: const Icon(Icons.menu, color: Color(0xFF1A1D1F)),
+                          icon:
+                              const Icon(Icons.menu, color: Color(0xFF1A1D1F)),
                           onPressed: _toggleDrawer,
                         ),
                       ),
@@ -102,7 +103,7 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                     ],
                   ),
                   const SizedBox(height: 20),
-          
+
                   // 2. Client Summary Card (مأخوذ من ClientModel الأصلي)
                   Container(
                     padding: const EdgeInsets.all(14),
@@ -121,7 +122,8 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                             shape: BoxShape.circle,
                           ),
                           child: Text(
-                            widget.client.initials, // تم جلبها من الـ Getter في ClientModel
+                            widget.client
+                                .initials, // تم جلبها من الـ Getter في ClientModel
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
@@ -143,7 +145,8 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              widget.client.subtitle, // تم جلبها من الـ Getter في ClientModel
+                              widget.client
+                                  .subtitle, // تم جلبها من الـ Getter في ClientModel
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: Color(0xFF9CA3AF),
@@ -155,7 +158,7 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-          
+
                   // 3. Calculations Breakdown Container (مأخوذة من PriceCalculator الأصلي)
                   Container(
                     padding: const EdgeInsets.all(18),
@@ -202,7 +205,7 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-          
+
                   // 4. Notice Container
                   Container(
                     padding: const EdgeInsets.all(16),
@@ -219,9 +222,9 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                       ),
                     ),
                   ),
-          
+
                   const Spacer(),
-          
+
                   // 5. Action Buttons (Back & Continue)
                   Row(
                     children: [
@@ -262,8 +265,19 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            onPressed: () {
-                              // TODO: أضف هنا الإجراء التالي عند الضغط على Continue
+                            onPressed: () async {
+                              await FirestoreService().createTermination(
+                                clientId: widget.client.id,
+                                clientName: widget.client.name,
+                                refund: netRefund,
+                              );
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text(
+                                        'Removal request sent for client approval')),
+                              );
+                              Navigator.pop(context);
                             },
                             child: const Text(
                               'Continue',
@@ -282,10 +296,9 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
               ),
             ),
           ),
-          ),
-        if(_isDrawerOpen) _buildDrawerOverlay()
-        ]
-      ),
+        ),
+        if (_isDrawerOpen) _buildDrawerOverlay()
+      ]),
     );
   }
 
@@ -311,8 +324,12 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                   text: const TextSpan(
                     style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
                     children: [
-                      TextSpan(text: "PLATE ", style: TextStyle(color: Color(0xFF1D2733))),
-                      TextSpan(text: "Admin", style: TextStyle(color: Color(0xFFF4877B))),
+                      TextSpan(
+                          text: "PLATE ",
+                          style: TextStyle(color: Color(0xFF1D2733))),
+                      TextSpan(
+                          text: "Admin",
+                          style: TextStyle(color: Color(0xFFF4877B))),
                     ],
                   ),
                 ),
@@ -335,15 +352,20 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Text("DK",
-                            style: TextStyle(color: Color(0xFFF4877B), fontWeight: FontWeight.bold)),
+                            style: TextStyle(
+                                color: Color(0xFFF4877B),
+                                fontWeight: FontWeight.bold)),
                       ),
                       const SizedBox(width: 10),
                       const Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("Dr. Khaled", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                          Text("Dr. Khaled",
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 14)),
                           Text("Zamalek Club · Admin",
-                              style: TextStyle(fontSize: 11, color: Color(0xFF6B7886))),
+                              style: TextStyle(
+                                  fontSize: 11, color: Color(0xFF6B7886))),
                         ],
                       ),
                     ],
@@ -356,7 +378,8 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                   isSelected: false,
                   onTap: () {
                     _toggleDrawer();
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => AdminOverviewPage()));
+                    Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => AdminOverviewPage()));
                   },
                 ),
                 _buildDrawerItem(
@@ -365,31 +388,39 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
                   isSelected: false,
                   onTap: () {
                     _toggleDrawer();
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => UsersManagementPage()));
+                    Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => UsersManagementPage()));
                   },
                 ),
-                _buildDrawerItem(icon: Icons.person_outline, title: "Gym Occupancy", isSelected: false, onTap: () {}),
-               _buildDrawerItem(
-  icon: Icons.person_outline,
-  title: "Gym Occupancy",
-  isSelected: false,
-  onTap: () {
-    _toggleDrawer();
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const GymOccupancyPage(),
-      ),
-    );
-  },
-),
+                _buildDrawerItem(
+                    icon: Icons.person_outline,
+                    title: "Gym Occupancy",
+                    isSelected: false,
+                    onTap: () {}),
+                _buildDrawerItem(
+                  icon: Icons.person_outline,
+                  title: "Gym Occupancy",
+                  isSelected: false,
+                  onTap: () {
+                    _toggleDrawer();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const GymOccupancyPage(),
+                      ),
+                    );
+                  },
+                ),
                 _buildDrawerItem(
                   icon: Icons.local_offer_outlined,
                   title: "Price History",
                   isSelected: false,
                   onTap: () {
                     _toggleDrawer();
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => EditPricesPage()));
+                    Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => EditPricesPage()));
                   },
                 ),
                 _buildDrawerItem(
@@ -429,7 +460,9 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: isSelected ? Colors.white : const Color(0xFF1D2733)),
+            Icon(icon,
+                size: 22,
+                color: isSelected ? Colors.white : const Color(0xFF1D2733)),
             const SizedBox(width: 12),
             Text(
               title,
@@ -445,7 +478,8 @@ class _RemoveClientScreenState extends State<RemoveClientScreen> {
     );
   }
 
-  Widget _buildCalcRow(String label, String value, {bool isBold = false, Color? valueColor}) {
+  Widget _buildCalcRow(String label, String value,
+      {bool isBold = false, Color? valueColor}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [

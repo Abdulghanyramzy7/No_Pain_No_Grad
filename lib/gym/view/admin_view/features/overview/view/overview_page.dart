@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
+import 'package:no_pain_no_grad/gym/core/models/occupancy/occupancy_store.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/core/model/user_model.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/Edit_Prices&History/view/Edit_Prices&History_page.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/control_on_users/cubit/cubit/users_cubit.dart';
@@ -26,8 +27,8 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
   void _toggleDrawer() => setState(() => _isDrawerOpen = !_isDrawerOpen);
 
   // TODO: مفيش موديل للإشغال لسه، الأرقام دي ثابتة لحد ما نربط صفحة Gym Occupancy
-  static const int _peopleInside = 42;
-  static const int _maxCapacity = 100;
+  int get _peopleInside => OccupancyStore.instance.currentPeople;
+  int get _maxCapacity => OccupancyStore.instance.maxPeople;
 
   @override
   void initState() {
@@ -174,8 +175,9 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                                               borderRadius:
                                                   BorderRadius.circular(10),
                                             ),
-                                            child: const Text(
-                                              "Light",
+                                            child: Text(
+                                              OccupancyStore
+                                                  .instance.currentLevel.title,
                                               style: TextStyle(
                                                 color: Color(0xFF2E7D59),
                                                 fontWeight: FontWeight.bold,
@@ -186,7 +188,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                                         ],
                                       ),
                                       const SizedBox(height: 10),
-                                      const Row(
+                                      Row(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.baseline,
                                         textBaseline: TextBaseline.alphabetic,
@@ -212,7 +214,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                                       const SizedBox(height: 15),
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(10),
-                                        child: const LinearProgressIndicator(
+                                        child: LinearProgressIndicator(
                                           value: _peopleInside / _maxCapacity,
                                           backgroundColor: Color(0xFFF4F6F6),
                                           valueColor:
@@ -295,9 +297,11 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                                                 color: Color(0xFFF0F2F5)),
                                           _buildSubscriptionItem(
                                             name: expiring[i].name,
-                                            plan: expiring[i].subscriptionPlan ??
-                                                "Member",
-                                            daysLeft: _daysLeftLabel(expiring[i]),
+                                            plan:
+                                                expiring[i].subscriptionPlan ??
+                                                    "Member",
+                                            daysLeft:
+                                                _daysLeftLabel(expiring[i]),
                                           ),
                                         ],
                                     ],
@@ -632,9 +636,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
           children: [
             Icon(
               icon,
-              color: isSelected
-                  ? Colors.white
-                  : const Color(0xFF1D2733),
+              color: isSelected ? Colors.white : const Color(0xFF1D2733),
               size: 22,
             ),
             const SizedBox(width: 12),
@@ -643,9 +645,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: isSelected
-                    ? Colors.white
-                    : const Color(0xFF1D2733),
+                color: isSelected ? Colors.white : const Color(0xFF1D2733),
               ),
             ),
           ],

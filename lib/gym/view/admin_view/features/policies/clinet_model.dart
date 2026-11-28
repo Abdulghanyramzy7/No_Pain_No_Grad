@@ -1,12 +1,15 @@
 import 'package:hive/hive.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 
 class ClientModel {
+  final String id;
   final String name;
    String planType;
   final int currentDay; // اليوم الحالي للاشتراك
   final int totalDaysWindow; // فترة السماح (15 يوم)
 
    ClientModel({
+    this.id = '',
     required this.name,
     required this.planType,
     required this.currentDay,
@@ -101,17 +104,17 @@ class PlansRepository {
 
   static PlanModel byMonths(int months) =>
       plans.firstWhere((p) => p.months == months);
-
-static void loadSavedPrices() {
-    final box = Hive.box('gymBox');
+static Future<void> loadSavedPrices() async {
+    final saved = await FirestoreService().getPrices();
     for (final p in plans) {
-      final saved = box.get('price_${p.title}');
-      if (saved != null) p.price = saved as int;
+      final price = saved[p.title];
+      if (price != null) p.price = price;
     }
   }
 
-  static void savePrice(PlanModel p) {
-    Hive.box('gymBox').put('price_${p.title}', p.price);
+  static Future<void> savePrice(PlanModel p) async {
+    await FirestoreService().savePrice(p.title, p.price);
   }
+
 }
 

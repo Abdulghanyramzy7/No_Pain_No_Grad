@@ -1,20 +1,34 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/core/model/user_model.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/clinet_model.dart';
 import 'policies_state.dart';
 
 class PoliciesCubit extends Cubit<PoliciesState> {
   PoliciesCubit()
-      : super(PoliciesState(
-          plans: PlansRepository.plans,
-          clients: [
-            ClientModel(name: 'Sara Mahmoud', planType: 'Quarterly', currentDay: 12),
-            ClientModel(name: 'Youssef Ammar', planType: 'Monthly', currentDay: 17),
-            ClientModel(name: 'Marwa Salem', planType: 'Monthly', currentDay: 3),
-            ClientModel(name: 'Khawla Ali', planType: 'Monthly', currentDay: 18),
-            ClientModel(name: 'Hager Ahmed', planType: 'Monthly', currentDay: 22),
-            ClientModel(name: 'Kadeja Ahmed', planType: 'Monthly', currentDay: 5),
-          ],
-        ));
+      : super(PoliciesState(plans: PlansRepository.plans, clients: [])) {
+    loadClients();
+  }
+
+  Future<void> loadClients() async {
+    final users = await FirestoreService().getUsers();
+    final clients = users
+        .where((u) =>
+            u.role == UserRole.client && u.status != AccountStatus.terminated)
+        .map((u) {
+      final start = u.subscriptionStartDate;
+      final day = start != null
+          ? DateTime.now().difference(start).inDays
+          : (u.daysElapsed ?? 0);
+      return ClientModel(
+        id: u.id,
+        name: u.name,
+        planType: u.subscriptionPlan ?? 'Monthly',
+        currentDay: day,
+      );
+    }).toList();
+    emit(PoliciesState(plans: state.plans, clients: clients));
+  }
 
   void updatePrice(PlanModel plan, int newPrice) {
     plan.price = newPrice;

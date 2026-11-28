@@ -20,17 +20,21 @@ import 'package:no_pain_no_grad/gym/core/models/occupancy/occupancy_store.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/clinet_model.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:no_pain_no_grad/firebase_options.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
+    
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await Hive.initFlutter();
 
   // صناديق الجيم بتاعت الأسعار والإشغال
   await Hive.openBox('gymBox');
-  PlansRepository.loadSavedPrices();
-  OccupancyStore.instance.load();
+ await PlansRepository.loadSavedPrices();
+ await OccupancyStore.instance.load();
 
   // صناديق الأدمن وتسجيل الدخول
   await Hive.openBox(AuthHiveHelper.authBox);
