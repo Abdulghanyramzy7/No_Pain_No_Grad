@@ -18,9 +18,13 @@ import 'package:no_pain_no_grad/gym/view/customer_view/log_in/view/login_page.da
     show LoginPage;
 import 'package:no_pain_no_grad/gym/core/models/occupancy/occupancy_store.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/clinet_model.dart';
-
+import 'package:firebase_core/firebase_core.dart';
+import 'package:no_pain_no_grad/firebase_options.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   await Hive.initFlutter();
 
   // صناديق الجيم بتاعت الأسعار والإشغال
