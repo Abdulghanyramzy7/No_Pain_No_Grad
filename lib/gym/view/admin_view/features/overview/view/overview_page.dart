@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
+import 'package:no_pain_no_grad/gym/core/models/occupancy/occupancy_store.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/core/model/user_model.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/Edit_Prices&History/view/Edit_Prices&History_page.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/control_on_users/cubit/cubit/users_cubit.dart';
@@ -10,8 +11,8 @@ import 'package:no_pain_no_grad/gym/view/admin_view/features/control_on_users/vi
 import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar/cubit/cubit/bar_cubit.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar/hive_helper/hive_helper.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar/view/gym&bar_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/gym_occupancy/gym_occupancy.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/policies_view.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/features/gym_occupancy/gym_occupancy_view.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/policies/policies_view.dart';
 
 class AdminOverviewPage extends StatefulWidget {
   const AdminOverviewPage({super.key});
@@ -26,8 +27,8 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
   void _toggleDrawer() => setState(() => _isDrawerOpen = !_isDrawerOpen);
 
   // TODO: مفيش موديل للإشغال لسه، الأرقام دي ثابتة لحد ما نربط صفحة Gym Occupancy
-  static const int _peopleInside = 42;
-  static const int _maxCapacity = 100;
+  int get _peopleInside => OccupancyStore.instance.currentPeople;
+  int get _maxCapacity => OccupancyStore.instance.maxPeople;
 
   @override
   void initState() {
@@ -96,7 +97,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                               borderRadius: BorderRadius.circular(14),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.04),
+                                  color: Colors.black.withOpacity(0.04),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -174,8 +175,9 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                                               borderRadius:
                                                   BorderRadius.circular(10),
                                             ),
-                                            child: const Text(
-                                              "Light",
+                                            child: Text(
+                                              OccupancyStore
+                                                  .instance.currentLevel.title,
                                               style: TextStyle(
                                                 color: Color(0xFF2E7D59),
                                                 fontWeight: FontWeight.bold,
@@ -186,7 +188,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                                         ],
                                       ),
                                       const SizedBox(height: 10),
-                                      const Row(
+                                      Row(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.baseline,
                                         textBaseline: TextBaseline.alphabetic,
@@ -212,7 +214,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                                       const SizedBox(height: 15),
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(10),
-                                        child: const LinearProgressIndicator(
+                                        child: LinearProgressIndicator(
                                           value: _peopleInside / _maxCapacity,
                                           backgroundColor: Color(0xFFF4F6F6),
                                           valueColor:
@@ -295,9 +297,11 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                                                 color: Color(0xFFF0F2F5)),
                                           _buildSubscriptionItem(
                                             name: expiring[i].name,
-                                            plan: expiring[i].subscriptionPlan ??
-                                                "Member",
-                                            daysLeft: _daysLeftLabel(expiring[i]),
+                                            plan:
+                                                expiring[i].subscriptionPlan ??
+                                                    "Member",
+                                            daysLeft:
+                                                _daysLeftLabel(expiring[i]),
                                           ),
                                         ],
                                     ],
@@ -345,7 +349,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
           if (_isDrawerOpen) ...[
             GestureDetector(
               onTap: _toggleDrawer,
-              child: Container(color: Colors.black.withValues(alpha: 0.35)),
+              child: Container(color: Colors.black.withOpacity(0.35)),
             ),
             Align(
               alignment: Alignment.centerLeft,
@@ -508,7 +512,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withOpacity(0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -530,7 +534,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withOpacity(0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -625,16 +629,14 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         margin: const EdgeInsets.only(bottom: 6),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFE2F6F0) : Colors.transparent,
+          color: isSelected ? const Color(0xFF56C5B1) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           children: [
             Icon(
               icon,
-              color: isSelected
-                  ? const Color(0xFF2E7D59)
-                  : const Color(0xFF1D2733),
+              color: isSelected ? Colors.white : const Color(0xFF1D2733),
               size: 22,
             ),
             const SizedBox(width: 12),
@@ -643,9 +645,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: isSelected
-                    ? const Color(0xFF2E7D59)
-                    : const Color(0xFF1D2733),
+                color: isSelected ? Colors.white : const Color(0xFF1D2733),
               ),
             ),
           ],
