@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/gym_occupancy/models/crowd_level_model.dart';
-import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 
 class OccupancyStore extends ChangeNotifier {
   OccupancyStore._();
@@ -33,23 +32,20 @@ class OccupancyStore extends ChangeNotifier {
     levels[2].minLimit = levels[1].maxLimit;
     levels[2].maxLimit = maxPeople;
   }
- void _save() {
-    FirestoreService().saveOccupancy({
-      'current': currentPeople,
-      'max': maxPeople,
-      'l0': levels[0].maxLimit,
-      'l1': levels[1].maxLimit,
-    });
+  void _save() {
+    final box = Hive.box('gymBox');
+    box.put('occ_current', currentPeople);
+    box.put('occ_max', maxPeople);
+    box.put('occ_l0', levels[0].maxLimit);
+    box.put('occ_l1', levels[1].maxLimit);
   }
 
-  Future<void> load() async {
-    final data = await FirestoreService().getOccupancy();
-    if (data != null) {
-      currentPeople = data['current'] ?? currentPeople;
-      maxPeople = data['max'] ?? maxPeople;
-      levels[0].maxLimit = data['l0'] ?? levels[0].maxLimit;
-      levels[1].maxLimit = data['l1'] ?? levels[1].maxLimit;
-    }
+  void load() {
+    final box = Hive.box('gymBox');
+    currentPeople = box.get('occ_current', defaultValue: currentPeople);
+    maxPeople = box.get('occ_max', defaultValue: maxPeople);
+    levels[0].maxLimit = box.get('occ_l0', defaultValue: levels[0].maxLimit);
+    levels[1].maxLimit = box.get('occ_l1', defaultValue: levels[1].maxLimit);
     _sync();
   }
 
