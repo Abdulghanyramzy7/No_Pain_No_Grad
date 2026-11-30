@@ -1,4 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/model/items_model.dart';
 
 class ItemsController extends GetxController {
@@ -945,7 +947,20 @@ class ItemsController extends GetxController {
       storageLocation: 'Bar Fridge',
     ),
   ].obs;
-
+Future<void> uploadProductsToFirestore() async {
+    await FirestoreService().seedProducts(products.toList());
+    print('✅ products uploaded: ${products.length}');
+  }
+  @override
+  void onInit() {
+    super.onInit();
+  
+    FirestoreService().productsStream().listen((list) {
+      if (list.isNotEmpty) {
+        products.assignAll(list);
+      }
+    });
+  }
   // الفلترة الحالية بناءً على الفئة المختارة
   List<ProductModel> get filteredProducts {
     return products.where((p) => p.category == selectedCategory.value).toList();
@@ -970,59 +985,25 @@ class ItemsController extends GetxController {
   // ==================== الوظائف البرمجية الجديدة للمخزن وإدارة الأسعار ====================
 
   /// دالة لتحديث كمية المخزن لأي منتج
-  void updateStock(String productId, int newQuantity) {
-    int index = products.indexWhere((p) => p.id == productId);
-    if (index != -1) {
-      var product = products[index];
-      products[index] = ProductModel(
-        id: product.id,
-        productTitle: product.productTitle,
-        productImage: product.productImage,
-        price: product.price,
-        oldPrice: product.oldPrice,
-        updatedBy: product.updatedBy,
-        subtitle: product.subtitle,
-        category: product.category,
-        isAvailable: product.isAvailable,
-        statusMessage: product.statusMessage,
-        description: product.description,
-        rating: product.rating,
-        reviewsCount: product.reviewsCount,
-        stockQuantity: newQuantity, // الكمية المحدثة
-        minStockAlert: product.minStockAlert,
-        storageLocation: product.storageLocation,
-      );
-      update();
-      Get.snackbar("Success", "Stock quantity updated successfully!");
-    }
+  Future<void> updateStock(String productId, int newQuantity) async {
+    await FirebaseFirestore.instance
+        .collection('products')
+        .doc(productId)
+        .update({'stockQuantity': newQuantity});
   }
 
   /// دالة لتعديل سعر المنتج وتسجيل السعر القديم واسم الأدمن أو الموظف المسؤول
-  void updateProductPrice(String productId, double newPrice, String updaterName) {
-    int index = products.indexWhere((p) => p.id == productId);
-    if (index != -1) {
-      var product = products[index];
-      products[index] = ProductModel(
-        id: product.id,
-        productTitle: product.productTitle,
-        productImage: product.productImage,
-        price: newPrice,
-        oldPrice: product.price, // حفظ السعر الحالي كـ سعر قديم تلقائياً
-        updatedBy: updaterName,  // اسم المسؤول عن التعديل (مثل Admin Ahmed)
-        subtitle: product.subtitle,
-        category: product.category,
-        isAvailable: product.isAvailable,
-        statusMessage: product.statusMessage,
-        description: product.description,
-        rating: product.rating,
-        reviewsCount: product.reviewsCount,
-        stockQuantity: product.stockQuantity,
-        minStockAlert: product.minStockAlert,
-        storageLocation: product.storageLocation,
-      );
-      update();
-      Get.snackbar("Success", "Price updated and logged successfully!");
-    }
+ Future<void> updateProductPrice(
+      String productId, double newPrice, String updaterName) async {
+    final p = products.firstWhere((e) => e.id == productId);
+    await FirestoreService().updateProductPrice(
+      productId: productId,
+      productTitle: p.productTitle,
+      oldPrice: p.price,
+      newPrice: newPrice,
+      editedBy: updaterName,
+      editorRole: 'Admin',
+    );
   }
 
   /// قائمة المنتجات التي تعاني من نقص في المخزن (Low Stock)
