@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:get/get.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/Edit_Prices&History/hive_helper/hive_helper.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_controller/items_controller.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/model/items_model.dart';
@@ -20,8 +21,6 @@ class EditPricesCubit extends Cubit<EditPricesState> {
     emit(EditPricesLoadingState());
     await HiveHelper.getRoleFilter();
     await HiveHelper.getBarSettings();
-    await HiveHelper.loadPriceOverrides();
-    _applySavedOverridesToController();
     if (isClosed) return;
     emit(EditPricesLoadedState());
   }
@@ -89,7 +88,7 @@ class EditPricesCubit extends Cubit<EditPricesState> {
     emit(EditPricesDrawerToggledState());
   }
 
-  Future<void> saveProductPrice({
+ Future<void> saveProductPrice({
     required ProductModel product,
     required double newPrice,
     required String editorName,
@@ -99,35 +98,16 @@ class EditPricesCubit extends Cubit<EditPricesState> {
     final double previousPrice =
         index != -1 ? itemsController.products[index].price : product.price;
 
-    await HiveHelper.savePriceOverride(
-      productId: product.id,
-      price: newPrice,
-      oldPrice: previousPrice,
-      updatedBy: editorName,
-    );
+    final bool isAdmin = editorName.toLowerCase().contains('admin');
 
-    if (index != -1) {
-      final current = itemsController.products[index];
-      itemsController.products[index] = ProductModel(
-        id: current.id,
-        productTitle: current.productTitle,
-        productImage: current.productImage,
-        price: newPrice,
-        oldPrice: previousPrice,
-        updatedBy: editorName,
-        subtitle: current.subtitle,
-        category: current.category,
-        isAvailable: current.isAvailable,
-        statusMessage: current.statusMessage,
-        description: current.description,
-        rating: current.rating,
-        reviewsCount: current.reviewsCount,
-        stockQuantity: current.stockQuantity,
-        minStockAlert: current.minStockAlert,
-        storageLocation: current.storageLocation,
-      );
-      itemsController.products.refresh();
-    }
+    await FirestoreService().updateProductPrice(
+      productId: product.id,
+      productTitle: product.productTitle,
+      oldPrice: previousPrice,
+      newPrice: newPrice,
+      editedBy: editorName,
+      editorRole: isAdmin ? 'Admin' : 'Bar worker',
+    );
 
     if (!isClosed) {
       emit(EditPricesLoadedState());

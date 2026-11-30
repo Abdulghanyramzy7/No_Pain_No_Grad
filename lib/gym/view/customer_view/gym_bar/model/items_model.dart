@@ -39,7 +39,47 @@ class ProductModel {
     this.minStockAlert = 5,
     this.storageLocation,
   });
+Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'productTitle': productTitle,
+      'productImage': productImage,
+      'price': price,
+      'oldPrice': oldPrice,
+      'updatedBy': updatedBy,
+      'subtitle': subtitle,
+      'category': category,
+      'isAvailable': isAvailable,
+      'statusMessage': statusMessage,
+      'description': description,
+      'rating': rating,
+      'reviewsCount': reviewsCount,
+      'stockQuantity': stockQuantity,
+      'minStockAlert': minStockAlert,
+      'storageLocation': storageLocation,
+    };
+  }
 
+  factory ProductModel.fromMap(Map<String, dynamic> map) {
+    return ProductModel(
+      id: map['id'] ?? '',
+      productTitle: map['productTitle'] ?? '',
+      productImage: map['productImage'] ?? '',
+      price: (map['price'] ?? 0).toDouble(),
+      oldPrice: map['oldPrice'] == null ? null : (map['oldPrice'] as num).toDouble(),
+      updatedBy: map['updatedBy'],
+      subtitle: map['subtitle'] ?? '',
+      category: map['category'] ?? '',
+      isAvailable: map['isAvailable'] ?? true,
+      statusMessage: map['statusMessage'],
+      description: map['description'] ?? '',
+      rating: (map['rating'] ?? 0).toDouble(),
+      reviewsCount: map['reviewsCount'] ?? 0,
+      stockQuantity: map['stockQuantity'] ?? 0,
+      minStockAlert: map['minStockAlert'] ?? 5,
+      storageLocation: map['storageLocation'],
+    );
+  }
   // ==================== دوال مساعدة للمخزن (Getters) ====================
 
   /// حالة المخزن برمجياً (متوفر، قارب على الانفاذ، أو نفاذ المخزون)
