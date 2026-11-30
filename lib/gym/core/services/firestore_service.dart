@@ -138,4 +138,87 @@ Future<void> createTermination({
         .doc('bar')
         .set({'isActive': value}, SetOptions(merge: true));
   }
+  /// بيجيب بيانات اليوزر من Firestore بالـ Member ID (هو نفسه الـ document ID)
+  Future<Map<String, dynamic>?> getUserById(String memberId) async {
+    final doc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(memberId)
+        .get();
+    if (!doc.exists) return null;
+    return doc.data();
+  }
+  /// بتحسب تاريخ التجديد والأيام المتبقية من joinedDate + مدة الـ plan
+  /// بترجع null لو الداتا ناقصة
+  ({DateTime renewal, int daysLeft, int totalDays})? subscriptionInfo(
+      Map<String, dynamic> user) {
+    const months = {
+      'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
+      'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12,
+    };
+    final joined = (user['joinedDate'] ?? '').toString().split(' ');
+    if (joined.length != 3) return null;
+    final day = int.tryParse(joined[0]);
+    final month = months[joined[1].toLowerCase().substring(0, 3)];
+    final year = int.tryParse(joined[2]);
+    if (day == null || month == null || year == null) return null;
+
+    final plan = (user['subscriptionPlan'] ?? '').toString().toLowerCase();
+    int planMonths;
+    if (plan.contains('quarter')) {
+      planMonths = 3;
+    } else if (plan.contains('semi') || plan.contains('half')) {
+      planMonths = 6;
+    } else if (plan.contains('year') || plan.contains('annual')) {
+      planMonths = 12;
+    } else if (plan.contains('month')) {
+      planMonths = 1;
+    } else {
+      return null;
+    }
+
+    final start = DateTime(year, month, day);
+    final renewal = DateTime(year, month + planMonths, day);
+    final today = DateTime.now();
+    final daysLeft = renewal
+        .difference(DateTime(today.year, today.month, today.day))
+        .inDays;
+    return (
+      renewal: renewal,
+      daysLeft: daysLeft < 0 ? 0 : daysLeft,
+      totalDays: renewal.difference(start).inDays,
+    );
+  }
+  /// بيعمل أوردر جديد في Firestore وبيرجع الـ id بتاعه
+  Future<String> createOrder({
+    required String userId,
+    required String userName,
+    required List<Map<String, dynamic>> items,
+    required double total,
+  }) async {
+    final ref = await FirebaseFirestore.instance.collection('orders').add({
+      'userId': userId,
+      'userName': userName,
+      'items': items,
+      'total': total,
+      'status': 'placed', // placed, preparing, ready, pickedUp, cancelled
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return ref.id;
+  }
+
+  Future<void> updateOrderStatus(String orderId, String status) {
+    return FirebaseFirestore.instance
+        .collection('orders')
+        .doc(orderId)
+        .update({'status': status});
+  }
+
+  /// بيتابع أوردر واحد لحظة بلحظة
+  Stream<Map<String, dynamic>?> orderStream(String orderId) {
+    return FirebaseFirestore.instance
+        .collection('orders')
+        .doc(orderId)
+        .snapshots()
+        .map((doc) => doc.data());
+  }
 }

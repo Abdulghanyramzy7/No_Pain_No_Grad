@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 import 'package:no_pain_no_grad/gym/core/widgets/check_in_slider.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/check_in_out/check_in_out.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/coach/view/trainers_list_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/bar_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/cart_page.dart';
+import 'package:no_pain_no_grad/gym/view/customer_view/log_in/auth_hive_helper.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/profile.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/weights/weights.dart';
 
@@ -21,6 +23,21 @@ class _CustomerHomeState extends State<CustomerHome> {
   double crowdPercentage = 0.23;
 
   bool isCheckedIn = false;
+
+String userName = "";
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    final data = await FirestoreService().getUserById(AuthHiveHelper.memberId);
+    if (data != null && mounted) {
+      setState(() => userName = data['name'] ?? "");
+    }
+  }
 
   Color getProgressColor(double percentage) {
     if (percentage < 0.40) {
@@ -76,7 +93,7 @@ class _CustomerHomeState extends State<CustomerHome> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -89,9 +106,9 @@ class _CustomerHomeState extends State<CustomerHome> {
                           ),
                         ),
                         SizedBox(height: 2),
-                        Text(
-                          "Ahmed",
-                          style: TextStyle(
+                       Text(
+                          userName.isEmpty ? "..." : userName,
+                          style: const TextStyle(
                             color: Color(0xff1D2733),
                             fontSize: 28,
                             fontWeight: FontWeight.w700,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
 import 'package:no_pain_no_grad/gym/core/const/customer_bottom_nav.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/cubit/cubit/bar_cubit.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/hive_helper/bar_hive_helper.dart';
 
@@ -33,7 +34,7 @@ class UserCartPage extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          isOrderPlaced ? "Order #214" : "My Cart",
+                          isOrderPlaced ? "My Order": "My Cart",
                           style: const TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
@@ -48,8 +49,8 @@ class UserCartPage extends StatelessWidget {
                               color: const Color(0xFFE2F6F0),
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Text(
-                              "3 min",
+                            child: Text(
+                              "Active",
                               style: TextStyle(
                                 color: Color(0xFF2E7D59),
                                 fontWeight: FontWeight.bold,
@@ -81,7 +82,7 @@ class UserCartPage extends StatelessWidget {
                             child: Column(
                               children: [
                                 if (isOrderPlaced) ...[
-                                  _buildOrderTrackingCard(),
+                                 _buildOrderTrackingCard(cubit.currentOrderId),
                                   const SizedBox(height: 15),
                                 ],
                                 ListView.builder(
@@ -271,45 +272,49 @@ class UserCartPage extends StatelessWidget {
     );
   }
 
-  Widget _buildOrderTrackingCard() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+  Widget _buildOrderTrackingCard(String? orderId) {
+    if (orderId == null) return const SizedBox();
+
+    return StreamBuilder<Map<String, dynamic>?>(
+      stream: FirestoreService().orderStream(orderId),
+      builder: (context, snapshot) {
+        final status = snapshot.data?['status'] ?? 'placed';
+        const steps = ['placed', 'preparing', 'ready', 'pickedUp'];
+        const titles = [
+          'Placed',
+          'Preparing',
+          'Ready for pickup',
+          'Picked up'
+        ];
+        final current = steps.indexOf(status);
+        final finished = status == 'pickedUp';
+
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.02),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Column(
-        children: [
-          _buildStepRow(
-              title: "Placed",
-              subtitle: "05:25 PM",
-              isDone: true,
-              isCurrent: false),
-          _buildStepRow(
-              title: "Preparing",
-              subtitle: "Ready in about 3 min",
-              isDone: false,
-              isCurrent: true),
-          _buildStepRow(
-              title: "Ready for pickup",
-              subtitle: "",
-              isDone: false,
-              isCurrent: false),
-          _buildStepRow(
-              title: "Picked up",
-              subtitle: "",
-              isDone: false,
-              isCurrent: false,
-              isLast: true),
-        ],
-      ),
+          child: Column(
+            children: List.generate(steps.length, (i) {
+              return _buildStepRow(
+                title: titles[i],
+                subtitle: (i == current && !finished) ? 'In progress' : '',
+                isDone: i < current || finished,
+                isCurrent: i == current && !finished,
+                isLast: i == steps.length - 1,
+              );
+            }),
+          ),
+        );
+      },
     );
   }
 

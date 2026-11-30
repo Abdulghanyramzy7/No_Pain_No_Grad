@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/coach/view/trainers_list_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/bar_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/cart_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
+import 'package:no_pain_no_grad/gym/view/customer_view/log_in/auth_hive_helper.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/weights/weights.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -14,12 +16,41 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  int daysleft = 28;
+
+Map<String, dynamic> user = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+
+  Future<void> _loadUser() async {
+    final data = await FirestoreService().getUserById(AuthHiveHelper.memberId);
+    if (data != null && mounted) {
+      setState(() => user = data);
+    }
+  }
+
   late int _currentIndex;
   @override
   Widget build(BuildContext context) {
     var index = 3; // الـ index يبدأ بـ 3 لأننا واقفين على صفحة الـ Coach
     _currentIndex = index;
+
+final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
+    final daysLeft = info?.daysLeft ?? 0;
+    final progress = (info == null || info.totalDays == 0)
+        ? 0.0
+        : (daysLeft / info.totalDays).clamp(0.0, 1.0);
+    const monthNames = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    final renewText = info == null
+        ? 'Renewal date not available'
+        : 'Renews ${monthNames[info.renewal.month - 1]} ${info.renewal.day}, ${info.renewal.year}';
+
     return Scaffold(
       body: Container(
         height: double.infinity,
@@ -70,36 +101,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 40),
 
-                const Row(
+                Row(
                   children: [
                     CircleAvatar(
                       radius: 35,
-                      backgroundColor: Color(0xFFCCE8E3),
+                      backgroundColor: const Color(0xFFCCE8E3),
                       child: Text(
-                        'A',
-                        style: TextStyle(
+                        (user['name'] ?? ' ').toString().isEmpty
+                            ? ' '
+                            : (user['name'] ?? ' ').toString()[0].toUpperCase(),
+                        style: const TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFFE58872),
                         ),
                       ),
                     ),
-                    SizedBox(width: 15),
+                    const SizedBox(width: 15),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Ahmed Mohamed',
-                          style: TextStyle(
+                          user['name'] ?? '...',
+                          style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF102A33),
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'Member ID · 20418',
-                          style: TextStyle(
+                          'Member ID · ${user['id'] ?? ''}',
+                          style: const TextStyle(
                             fontSize: 14,
                             color: Colors.black54,
                           ),
@@ -133,9 +166,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             color: const Color(0xFFD3F2EC),
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          child: const Text(
-                            'Active',
-                            style: TextStyle(
+                          child:Text(
+                            (user['status'] ?? 'active').toString(),
+                            style: const TextStyle(
                               color: Color(0xFF2C8C77),
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
@@ -151,7 +184,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         textBaseline: TextBaseline.alphabetic,
                         children: [
                           Text(
-                            daysleft.toString(),
+                            daysLeft.toString(),
                             style: const TextStyle(
                               fontSize: 48,
                               fontWeight: FontWeight.bold,
@@ -174,7 +207,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
                         child: LinearProgressIndicator(
-                          value: daysleft / 100,
+                         value: progress,
                           minHeight: 8,
                           backgroundColor: Colors.grey.shade200,
                           valueColor: const AlwaysStoppedAnimation<Color>(
@@ -184,9 +217,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 15),
 
-                      const Text(
-                        'Renews Dec 30, 2026',
-                        style: TextStyle(
+                      Text(
+                        renewText,
+                        style: const TextStyle(
                           fontSize: 13,
                           color: Colors.black54,
                         ),
