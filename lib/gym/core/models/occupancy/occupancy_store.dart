@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/gym_occupancy/models/crowd_level_model.dart';
+import 'package:hive/hive.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/features/gym_occupancy/models/crowd_level_model.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 
 class OccupancyStore extends ChangeNotifier {
   OccupancyStore._();
@@ -31,6 +33,25 @@ class OccupancyStore extends ChangeNotifier {
     levels[2].minLimit = levels[1].maxLimit;
     levels[2].maxLimit = maxPeople;
   }
+ void _save() {
+    FirestoreService().saveOccupancy({
+      'current': currentPeople,
+      'max': maxPeople,
+      'l0': levels[0].maxLimit,
+      'l1': levels[1].maxLimit,
+    });
+  }
+
+  Future<void> load() async {
+    final data = await FirestoreService().getOccupancy();
+    if (data != null) {
+      currentPeople = data['current'] ?? currentPeople;
+      maxPeople = data['max'] ?? maxPeople;
+      levels[0].maxLimit = data['l0'] ?? levels[0].maxLimit;
+      levels[1].maxLimit = data['l1'] ?? levels[1].maxLimit;
+    }
+    _sync();
+  }
 
   double get percentage =>
       maxPeople == 0 ? 0 : (currentPeople / maxPeople).clamp(0.0, 1.0);
@@ -46,6 +67,7 @@ class OccupancyStore extends ChangeNotifier {
   // ---- دوال الأدمن فقط ----
   void setCurrent(int v) {
     currentPeople = v.clamp(0, maxPeople);
+    _save();
     notifyListeners();
   }
 
@@ -59,6 +81,7 @@ class OccupancyStore extends ChangeNotifier {
       if (l.maxLimit > maxPeople - 1) l.maxLimit = maxPeople - 1;
     }
     _sync();
+     _save();
     notifyListeners();
   }
 
@@ -67,6 +90,7 @@ class OccupancyStore extends ChangeNotifier {
     if (levels[index].maxLimit < upper) {
       levels[index].incrementLimit();
       _sync();
+       _save();
       notifyListeners();
     }
   }
@@ -74,6 +98,7 @@ class OccupancyStore extends ChangeNotifier {
   void decrementLevel(int index) {
     levels[index].decrementLimit();
     _sync();
+     _save();
     notifyListeners();
   }
 }
