@@ -253,8 +253,8 @@ class _WeightsView extends StatelessWidget {
               width: double.infinity,
               height: 48,
               child: ElevatedButton(
-                onPressed: () {
-                  cubit.save(exercise);
+                onPressed: () async {
+                  await cubit.save(exercise);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
@@ -267,7 +267,9 @@ class _WeightsView extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryTurquoise,
                   shape: RoundedRectangleBorder(
+                    
                       borderRadius: BorderRadius.circular(14)),
+                   
                 ),
                 child: const Text(
                   'Save Weight',
@@ -275,6 +277,7 @@ class _WeightsView extends StatelessWidget {
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       color: Colors.white),
+                      
                 ),
               ),
             ),

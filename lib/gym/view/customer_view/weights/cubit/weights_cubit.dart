@@ -1,7 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
 import 'package:meta/meta.dart';
 import 'package:no_pain_no_grad/gym/core/models/exercise_model.dart';
+import 'package:no_pain_no_grad/gym/view/customer_view/log_in/auth_hive_helper.dart';
 part 'weights_state.dart';
 
 class WeightsCubit extends Cubit<WeightsState> {
@@ -25,14 +27,39 @@ class WeightsCubit extends Cubit<WeightsState> {
   ExerciseModel(id: '12', name: 'Push-ups (Bodyweight)', barbellWeight: 0.0, machineWeight: 0.0, dumbbellWeight: 0.0),
 ];
 
-  void loadSaved() {
-    for (final e in exercises) {
-      for (final c in ['Barbell', 'Machine', 'Dumbbell']) {
-        final saved = box.get('${e.id}_$c');
-        if (saved != null) e.setWeight(c, saved as double);
+ Future<void> loadSaved() async {
+    final memberId = AuthHiveHelper.memberId;
+    final snap = await FirebaseFirestore.instance
+        .collection('users')
+        .doc('$memberId')
+        .collection('weights')
+        .get();
+    for (final d in snap.docs) {
+      final w = (d.data()['weight'] as num).toDouble();
+      for (final e in exercises) {
+        for (final c in ['Barbell', 'Machine', 'Dumbbell']) {
+          if (d.id == '${e.id}_$c') e.setWeight(c, w);
+        }
       }
     }
     emit(WeightsChangedState());
+  }
+
+  Future<void> save(ExerciseModel e) async {
+    final memberId = AuthHiveHelper.memberId;
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc('$memberId')
+        .collection('weights')
+        .doc('${e.id}_$category')
+        .set({
+      'weight': e.getWeight(category),
+      'exercise': e.name,
+      'category': category,
+      'updatedAt': DateTime.now().toIso8601String(),
+    });
+    e.isExpanded = false;
+    emit(WeightsSavedState());
   }
 
   void changeCategory(String c) {
@@ -55,9 +82,5 @@ class WeightsCubit extends Cubit<WeightsState> {
     emit(WeightsChangedState());
   }
 
-  void save(ExerciseModel e) {
-    box.put('${e.id}_$category', e.getWeight(category));
-    e.isExpanded = false;
-    emit(WeightsSavedState());
-  }
+  
 }

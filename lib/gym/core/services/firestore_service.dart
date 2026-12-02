@@ -221,4 +221,13 @@ Future<void> createTermination({
         .snapshots()
         .map((doc) => doc.data());
   }
+  /// بتعد أوردرات عضو معين
+  Future<int> getOrdersCount(String userId) async {
+    final snap = await FirebaseFirestore.instance
+        .collection('orders')
+        .where('userId', isEqualTo: userId)
+        .count()
+        .get();
+    return snap.count ?? 0;
+  }
 }

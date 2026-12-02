@@ -25,13 +25,19 @@ Map<String, dynamic> user = {};
     _loadUser();
   }
 
+  int ordersCount = 0;
+
   Future<void> _loadUser() async {
     final data = await FirestoreService().getUserById(AuthHiveHelper.memberId);
+    final orders =
+        await FirestoreService().getOrdersCount(AuthHiveHelper.memberId);
     if (data != null && mounted) {
-      setState(() => user = data);
+      setState(() {
+        user = data;
+        ordersCount = orders;
+      });
     }
   }
-
   late int _currentIndex;
   @override
   Widget build(BuildContext context) {
@@ -244,7 +250,7 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
                     const SizedBox(width: 10),
                     _buildStatCard('28', 'Workouts'),
                     const SizedBox(width: 10),
-                    _buildStatCard('5', 'Orders'),
+                   _buildStatCard(ordersCount.toString(), 'Orders'),
                   ],
                 ),
                 const SizedBox(height: 30),
@@ -253,12 +259,12 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
                 Row(
                   children: [
                     Expanded(
-                      child: _buildMeasurementCard('Weight', '74.2 kg'),
+                      child: _buildMeasurementCard('Weight', _fmt(user['weight'], 'kg')),
+
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _buildMeasurementCard('Height',
-                          '178 cm'), // استبدال الـ Bench PR بالـ Height
+                      child: _buildMeasurementCard('Height', _fmt(user['height'], 'cm')),// استبدال الـ Bench PR بالـ Height
                     ),
                   ],
                 ),
@@ -385,6 +391,12 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
         ),
       ),
     );
+  }
+
+String _fmt(dynamic v, String unit) {
+    if (v is! num) return '-';
+    final s = v % 1 == 0 ? v.toInt().toString() : v.toString();
+    return '$s $unit';
   }
 
   // ودجت كروت الإحصائيات الصغيرة (Visits, Workouts, Orders)
