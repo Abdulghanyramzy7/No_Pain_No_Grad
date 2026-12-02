@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/Edit_Prices&History_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/usermanagement_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/Edit_Prices&History_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/gym&bar_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/usermanagement_page.dart';
 
 // استوردي باقي الصفحات هنا لو حابة تربطي القائمة الجانبية بها
 // import 'users_list_page.dart';

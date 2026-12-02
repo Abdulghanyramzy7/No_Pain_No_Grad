@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
@@ -20,16 +22,18 @@ class CustomerHome extends StatefulWidget {
 class _CustomerHomeState extends State<CustomerHome> {
   late int _currentIndex;
 
-  double crowdPercentage = 0.23;
-
+  double crowdPercentage = 0;
+  int insideCount = 0;
+  StreamSubscription<int>? _insideSub;
   bool isCheckedIn = false;
 
-String userName = "";
+  String userName = "";
 
   @override
   void initState() {
     super.initState();
     _loadUser();
+    _startInsideCount();
   }
 
   Future<void> _loadUser() async {
@@ -37,6 +41,24 @@ String userName = "";
     if (data != null && mounted) {
       setState(() => userName = data['name'] ?? "");
     }
+  }
+
+  Future<void> _startInsideCount() async {
+    final occ = await FirestoreService().getOccupancy();
+    final max = ((occ?['max'] ?? 100) as num).toDouble();
+    _insideSub = FirestoreService().insideCountStream().listen((count) {
+      if (!mounted) return;
+      setState(() {
+        insideCount = count;
+        crowdPercentage = (count / max).clamp(0.0, 1.0);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _insideSub?.cancel();
+    super.dispose();
   }
 
   Color getProgressColor(double percentage) {
@@ -106,7 +128,7 @@ String userName = "";
                           ),
                         ),
                         SizedBox(height: 2),
-                       Text(
+                        Text(
                           userName.isEmpty ? "..." : userName,
                           style: const TextStyle(
                             color: Color(0xff1D2733),
@@ -287,7 +309,7 @@ String userName = "";
                                   ),
                                   const SizedBox(height: 5),
                                   Text(
-                                    "$percentageInt people", // يتغير هو الآخر تلقائياً مع النسبة
+                                    "$insideCount people", // يتغير هو الآخر تلقائياً مع النسبة
                                     style: TextStyle(
                                       color: getProgressColor(crowdPercentage),
                                       fontSize: 18,

@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
 import 'package:meta/meta.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
+import 'package:no_pain_no_grad/gym/view/customer_view/log_in/auth_hive_helper.dart';
 part 'check_in_out_state.dart';
 
 class CheckInOutCubit extends Cubit<CheckInOutState> {
@@ -19,5 +21,14 @@ class CheckInOutCubit extends Cubit<CheckInOutState> {
     isAutoCheckOutOn = val;
     Hive.box('gymBox').put('autoCheckOut', val);
     emit(CheckInOutChangedState());
+  }
+  Future<void> checkIn() async {
+    await FirestoreService().checkIn(AuthHiveHelper.memberId);
+    changeTab(1);
+  }
+
+  Future<void> checkOut() async {
+    await FirestoreService().checkOut(AuthHiveHelper.memberId);
+    changeTab(0);
   }
 }

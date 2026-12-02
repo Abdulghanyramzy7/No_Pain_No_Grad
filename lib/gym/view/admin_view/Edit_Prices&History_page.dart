@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/overview_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/usermanagement_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/gym&bar_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/overview_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/usermanagement_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_controller/items_controller.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/model/items_model.dart';
 

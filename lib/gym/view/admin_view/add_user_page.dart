@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/overview_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/core/user_controller.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar/view/gym&bar_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/overview_page.dart';
 
-import '../core/user_controller.dart';
 
 class AddUserPage extends StatelessWidget {
   AddUserPage({super.key});

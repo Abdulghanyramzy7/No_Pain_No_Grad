@@ -3,10 +3,10 @@ import 'package:get/get.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/core/model/user_model.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/core/user_controller.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/add_user_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/overview_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/terminate_contract_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/add_user_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/gym&bar_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/overview_page.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/terminate_contract_page.dart';
 
 class UsersManagementPage extends StatelessWidget {
   UsersManagementPage({super.key});

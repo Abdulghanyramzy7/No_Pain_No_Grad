@@ -246,7 +246,7 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
                 // 4. Quick Stats Cards (Visits, Workouts, Orders)
                 Row(
                   children: [
-                    _buildStatCard('12', 'Visits'),
+                   _buildStatCard((user['daysUsed'] ?? 0).toString(), 'Visits'),
                     const SizedBox(width: 10),
                     _buildStatCard('28', 'Workouts'),
                     const SizedBox(width: 10),

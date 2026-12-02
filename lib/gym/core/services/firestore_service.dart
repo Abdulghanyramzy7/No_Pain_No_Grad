@@ -179,9 +179,11 @@ Future<void> createTermination({
     final start = DateTime(year, month, day);
     final renewal = DateTime(year, month + planMonths, day);
     final today = DateTime.now();
+    final used = (user['daysUsed'] ?? 0) as num;
     final daysLeft = renewal
-        .difference(DateTime(today.year, today.month, today.day))
-        .inDays;
+            .difference(DateTime(today.year, today.month, today.day))
+            .inDays -
+        used.toInt();
     return (
       renewal: renewal,
       daysLeft: daysLeft < 0 ? 0 : daysLeft,
@@ -229,5 +231,36 @@ Future<void> createTermination({
         .count()
         .get();
     return snap.count ?? 0;
+  }
+  Future<void> checkIn(String memberId) async {
+    final ref = FirebaseFirestore.instance.collection('users').doc(memberId);
+    await ref.update({
+      'isCheckedIn': true,
+      'lastCheckIn': FieldValue.serverTimestamp(),
+      'daysUsed': FieldValue.increment(1),
+    });
+    await ref.collection('visits').add({
+      'checkIn': FieldValue.serverTimestamp(),
+      'checkOut': null,
+    });
+  }
+
+  Future<void> checkOut(String memberId) async {
+    final ref = FirebaseFirestore.instance.collection('users').doc(memberId);
+    await ref.update({'isCheckedIn': false});
+    final open = await ref
+        .collection('visits')
+        .where('checkOut', isNull: true)
+        .get();
+    for (final d in open.docs) {
+      await d.reference.update({'checkOut': FieldValue.serverTimestamp()});
+    }
+  }
+  Stream<int> insideCountStream() {
+    return FirebaseFirestore.instance
+        .collection('users')
+        .where('isCheckedIn', isEqualTo: true)
+        .snapshots()
+        .map((snap) => snap.docs.length);
   }
 }

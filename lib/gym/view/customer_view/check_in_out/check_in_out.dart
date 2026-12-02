@@ -20,7 +20,7 @@ class CheckInOutScreen extends StatelessWidget {
       create: (context) => CheckInOutCubit(initialTab),
       child: BlocBuilder<CheckInOutCubit, CheckInOutState>(
         builder: (context, state) {
-             final cubit = context.read<CheckInOutCubit>();
+          final cubit = context.read<CheckInOutCubit>();
           return Scaffold(
             body: Container(
               decoration: const BoxDecoration(
@@ -83,10 +83,10 @@ class CheckInOutScreen extends StatelessWidget {
                           children: [
                             Expanded(
                               child: GestureDetector(
-                               onTap: () => cubit.changeTab(0),
+                                onTap: () => cubit.changeTab(0),
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    color:  cubit.selectedTab == 0
+                                    color: cubit.selectedTab == 0
                                         ? primaryTurquoise
                                         : Colors.transparent,
                                     borderRadius: BorderRadius.circular(20),
@@ -95,7 +95,7 @@ class CheckInOutScreen extends StatelessWidget {
                                   child: Text(
                                     'Check in',
                                     style: TextStyle(
-                                      color:  cubit.selectedTab == 0
+                                      color: cubit.selectedTab == 0
                                           ? Colors.white
                                           : Colors.grey[600],
                                       fontWeight: FontWeight.bold,
@@ -106,10 +106,10 @@ class CheckInOutScreen extends StatelessWidget {
                             ),
                             Expanded(
                               child: GestureDetector(
-                               onTap: () => cubit.changeTab(1),
+                                onTap: () => cubit.changeTab(1),
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    color:  cubit.selectedTab == 1
+                                    color: cubit.selectedTab == 1
                                         ? primaryTurquoise
                                         : Colors.transparent,
                                     borderRadius: BorderRadius.circular(20),
@@ -118,7 +118,7 @@ class CheckInOutScreen extends StatelessWidget {
                                   child: Text(
                                     'Check out',
                                     style: TextStyle(
-                                      color:  cubit.selectedTab == 1
+                                      color: cubit.selectedTab == 1
                                           ? Colors.white
                                           : Colors.grey[600],
                                       fontWeight: FontWeight.bold,
@@ -136,10 +136,10 @@ class CheckInOutScreen extends StatelessWidget {
                       // 1. كارد الـ Auto Check-out
                       GestureDetector(
                         onTap: () {
-  if (cubit.selectedTab == 0) {
-    cubit.changeTab(1);
-  }
-},
+                          if (cubit.selectedTab == 0) {
+                            cubit.changeTab(1);
+                          }
+                        },
                         child: Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
@@ -160,7 +160,7 @@ class CheckInOutScreen extends StatelessWidget {
                                         fontWeight: FontWeight.w600,
                                         color: Colors.grey),
                                   ),
-                                   cubit.selectedTab == 0
+                                  cubit.selectedTab == 0
                                       ? Container(
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 12, vertical: 4),
@@ -172,7 +172,9 @@ class CheckInOutScreen extends StatelessWidget {
                                                 BorderRadius.circular(12),
                                           ),
                                           child: Text(
-                                            cubit.isAutoCheckOutOn? 'On' : 'Off',
+                                            cubit.isAutoCheckOutOn
+                                                ? 'On'
+                                                : 'Off',
                                             style: TextStyle(
                                               color: cubit.isAutoCheckOutOn
                                                   ? Colors.white
@@ -189,7 +191,8 @@ class CheckInOutScreen extends StatelessWidget {
                                               primaryTurquoise.withOpacity(0.4),
                                           inactiveThumbColor: Colors.white,
                                           inactiveTrackColor: Colors.grey[300],
-                                         onChanged: (val) => cubit.toggleAutoCheckOut(val),
+                                          onChanged: (val) =>
+                                              cubit.toggleAutoCheckOut(val),
                                         ),
                                 ],
                               ),
@@ -219,7 +222,7 @@ class CheckInOutScreen extends StatelessWidget {
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(24),
                           ),
-                          child:  cubit.selectedTab == 0
+                          child: cubit.selectedTab == 0
                               ? Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -231,8 +234,21 @@ class CheckInOutScreen extends StatelessWidget {
                                             width: 1.5),
                                         borderRadius: BorderRadius.circular(24),
                                       ),
-                                      child: const Icon(Icons.qr_code_2,
-                                          size: 150, color: Colors.black87),
+                                      child: GestureDetector(
+                                        onTap: () async {
+                                          final messenger =
+                                              ScaffoldMessenger.of(context);
+                                          await cubit.checkIn();
+                                          cubit.changeTab(1);
+                                          messenger.showSnackBar(
+                                            const SnackBar(
+                                                content: Text(
+                                                    'Checked in! Enjoy your workout 💪')),
+                                          );
+                                        },
+                                        child: const Icon(Icons.qr_code_2,
+                                            size: 150, color: Colors.black87),
+                                      ),
                                     ),
                                     const SizedBox(height: 20),
                                     const Text(
@@ -254,7 +270,7 @@ class CheckInOutScreen extends StatelessWidget {
                                       width: double.infinity,
                                       height: 50,
                                       child: ElevatedButton.icon(
-                                       onPressed: () => cubit.changeTab(1),
+                                        onPressed: () => cubit.changeTab(1),
                                         icon: const Icon(Icons.pin_drop,
                                             color: Colors.pinkAccent),
                                         label: const Text(
@@ -300,7 +316,17 @@ class CheckInOutScreen extends StatelessWidget {
                                       width: double.infinity,
                                       height: 50,
                                       child: ElevatedButton(
-                                       onPressed: () => cubit.changeTab(0),
+                                        onPressed: () async {
+                                          final messenger =
+                                              ScaffoldMessenger.of(context);
+                                          await cubit.checkOut();
+                                          cubit.changeTab(0);
+                                          messenger.showSnackBar(
+                                            const SnackBar(
+                                                content: Text(
+                                                    'Checked out. See you next time!')),
+                                          );
+                                        },
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: primaryTurquoise,
                                           shape: RoundedRectangleBorder(
@@ -341,7 +367,7 @@ class CheckInOutScreen extends StatelessWidget {
                 ],
               ),
               child: BottomNavigationBar(
-                currentIndex:3,
+                currentIndex: 3,
                 backgroundColor: Colors.white,
                 elevation: 0,
                 type: BottomNavigationBarType.fixed,
@@ -351,8 +377,6 @@ class CheckInOutScreen extends StatelessWidget {
                     const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
                 unselectedLabelStyle: const TextStyle(fontSize: 11),
                 onTap: (index) {
-                 
-
                   // التنقل بين الصفحات باستخدام GetX
                   if (index == 0) {
                     Get.off(() => const CustomerHome());
