@@ -263,4 +263,26 @@ Future<void> createTermination({
         .snapshots()
         .map((snap) => snap.docs.length);
   }
+
+  Future<Map<String, dynamic>?> getCoachingSnapshot(String memberId) async {
+    final snapshot = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(memberId)
+        .collection('coaching')
+        .doc('state')
+        .get();
+    return snapshot.data();
+  }
+
+  Future<void> saveCoachingSnapshot(
+    String memberId,
+    Map<String, dynamic> snapshot,
+  ) async {
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(memberId)
+        .collection('coaching')
+        .doc('state')
+        .set(snapshot);
+  }
 }

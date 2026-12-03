@@ -20,8 +20,12 @@ import 'package:no_pain_no_grad/gym/core/models/occupancy/occupancy_store.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/clinet_model.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:no_pain_no_grad/firebase_options.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
+import 'package:no_pain_no_grad/coaching/data/firebase/coaching_repository.dart';
+import 'package:no_pain_no_grad/coaching/screens/1d/screen_1d.dart';
+import 'package:no_pain_no_grad/coaching/screens/2d/screen_2d.dart';
+import 'package:no_pain_no_grad/coaching/screens/8a/screen_8a.dart';
+import 'package:no_pain_no_grad/coaching/state/coaching_state.dart';
+import 'package:no_pain_no_grad/coaching/widgets/coaching_pending_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,6 +43,9 @@ void main() async {
   // صناديق الأدمن وتسجيل الدخول
   await Hive.openBox(AuthHiveHelper.authBox);
   await AuthHiveHelper.getSession();
+  final coachingRepository =
+      await CoachingRepository.load(AuthHiveHelper.memberId);
+  final coachingState = CoachingState(repository: coachingRepository);
   await UserHiveHelper.init();
   await AdminbarHiveHelper.init();
 
@@ -50,14 +57,17 @@ void main() async {
     await Hive.openBox(CoachHiveHelper.coachBox);
   }
 
-  runApp(const MyApp());
+  runApp(MyApp(coachingState: coachingState));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({this.coachingState, super.key});
+
+  final CoachingState? coachingState;
 
   @override
   Widget build(BuildContext context) {
+    final activeCoachingState = coachingState ?? CoachingState();
     return MultiBlocProvider(
       providers: [
         BlocProvider<AuthCubit>(
@@ -76,9 +86,31 @@ class MyApp extends StatelessWidget {
           create: (_) => CoachCubit()..getCoaches(),
         ),
       ],
-      child: const GetMaterialApp(
+      child: GetMaterialApp(
         debugShowCheckedModeBanner: false,
-        home: LoginPage(),
+        home: const LoginPage(),
+        builder: (context, child) => BlocProvider.value(
+          value: activeCoachingState,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        routes: {
+          '/8A': (_) => const Screen8A(large: true),
+          '/1D': (_) => const Screen1D(large: true),
+          '/2D': (_) => const Screen2D(large: true),
+          // Keep the missing screen routes stable for the later merge.
+          '/4D': (_) => const CoachingPendingScreen(title: 'Coach home'),
+          '/coach-train': (_) =>
+              const CoachingPendingScreen(title: 'Coach training'),
+          '/coach-bar': (_) => const CoachingPendingScreen(title: 'Coach bar'),
+          '/coach-order': (_) =>
+              const CoachingPendingScreen(title: 'Coach order'),
+          '/5D': (_) => const CoachingPendingScreen(title: 'Clients'),
+          '/6D': (_) => const CoachingPendingScreen(title: 'Client plan'),
+          '/7D': (_) => const CoachingPendingScreen(title: 'Chats'),
+          '/8D': (_) => const CoachingPendingScreen(title: 'Other coaches'),
+          '/9D': (_) => const CoachingPendingScreen(title: 'Online coaching'),
+          '/10D': (_) => const CoachingPendingScreen(title: 'Coach profile'),
+        },
       ),
     );
   }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:no_pain_no_grad/gym/view/customer_view/coach/view/trainers_list_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/bar_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/profile.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/weights/weights.dart';
+import 'package:no_pain_no_grad/coaching/screens/8a/screen_8a.dart';
 
 class CustomerBottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -27,7 +27,7 @@ class CustomerBottomNavBar extends StatelessWidget {
       0 => const CustomerHome(),
       1 => const WeightsScreen(),
       2 => const BarPage(),
-      3 => const TrainersListPage(),
+      3 => const Screen8A(large: true),
       _ => const ProfileScreen(),
     };
 
