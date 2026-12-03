@@ -3,7 +3,7 @@ import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/bar_page
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/profile.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/weights/weights.dart';
-import 'package:no_pain_no_grad/coaching/screens/8a/screen_8a.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/8a/screen_8a.dart';
 
 class CustomerBottomNavBar extends StatelessWidget {
   final int currentIndex;

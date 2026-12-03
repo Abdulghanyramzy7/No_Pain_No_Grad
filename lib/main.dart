@@ -20,12 +20,12 @@ import 'package:no_pain_no_grad/gym/core/models/occupancy/occupancy_store.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/clinet_model.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:no_pain_no_grad/firebase_options.dart';
-import 'package:no_pain_no_grad/coaching/data/firebase/coaching_repository.dart';
-import 'package:no_pain_no_grad/coaching/screens/1d/screen_1d.dart';
-import 'package:no_pain_no_grad/coaching/screens/2d/screen_2d.dart';
-import 'package:no_pain_no_grad/coaching/screens/8a/screen_8a.dart';
-import 'package:no_pain_no_grad/coaching/state/coaching_state.dart';
-import 'package:no_pain_no_grad/coaching/widgets/coaching_pending_screen.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/data/firebase/coaching_repository.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/1d/screen_1d.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/2d/screen_2d.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/8a/screen_8a.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/state/coaching_state.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/widgets/coaching_pending_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
