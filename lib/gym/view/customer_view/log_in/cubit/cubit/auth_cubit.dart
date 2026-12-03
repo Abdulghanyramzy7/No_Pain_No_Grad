@@ -22,16 +22,24 @@ class AuthCubit extends Cubit<AuthState> {
     final id = memberId.trim();
     final userData = await FirestoreService().getUserById(id);
     // مؤقتا: الـ password 1234 لحد ما نعمل Firebase Auth
-    final isValid = userData != null && password == "1234";
-
-    if (isValid) {
-      await AuthHiveHelper.saveSession(memberId.trim(), role: userData['role'] ?? role);
-      emit(AuthSuccessState());
-    } else {
+   
+   if (userData == null || password != "1234") {
       emit(AuthErrorState("Wrong Member ID or password"));
+      return;
     }
-  }
 
+    final dbRole = (userData['role'] ?? 'client').toString();
+    final selected = role == "user" ? "client" : role;
+    final label = selected == "client" ? "member" : selected;
+
+    if (dbRole != selected) {
+      emit(AuthErrorState("This account isn't registered as $label"));
+      return;
+    }
+
+    await AuthHiveHelper.saveSession(memberId.trim(), role: dbRole);
+    emit(AuthSuccessState());
+  }
   Future<void> logout() async {
     await AuthHiveHelper.clearSession();
     emit(AuthLogoutState());

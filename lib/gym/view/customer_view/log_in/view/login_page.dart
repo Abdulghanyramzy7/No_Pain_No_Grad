@@ -29,15 +29,24 @@ class _LoginPageState extends State<LoginPage> {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is AuthSuccessState) {
-          final targetPage = _selectedRole == "admin"
-              ? const AdminOverviewPage()
-              : const CustomerHome();
+          final Widget targetPage;
+
+          if (_selectedRole == "admin") {
+            targetPage = const AdminOverviewPage();
+          // } else if (_selectedRole == "coach") {
+          //   targetPage = const CoachHome();
+          // } else if (_selectedRole == "bar") {
+          //   targetPage = const BarHome();
+          } else {
+            targetPage = const CustomerHome();
+          }
 
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (_) => targetPage),
           );
-        } else if (state is AuthErrorState) {
+        }
+        else if (state is AuthErrorState) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.message),
@@ -124,22 +133,46 @@ class _LoginPageState extends State<LoginPage> {
                           width: 1,
                         ),
                       ),
-                      child: Row(
+                     child: Column(
                         children: [
-                          Expanded(
-                            child: _buildRoleOption(
-                              label: "User",
-                              value: "user",
-                              icon: Icons.person_outline,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildRoleOption(
+                                  label: "User",
+                                  value: "user",
+                                  icon: Icons.person_outline,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: _buildRoleOption(
+                                  label: "Coach",
+                                  value: "coach",
+                                  icon: Icons.fitness_center,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: _buildRoleOption(
-                              label: "Admin",
-                              value: "admin",
-                              icon: Icons.admin_panel_settings_outlined,
-                            ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildRoleOption(
+                                  label: "Bar",
+                                  value: "barWorker",
+                                  icon: Icons.local_bar_outlined,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: _buildRoleOption(
+                                  label: "Admin",
+                                  value: "admin",
+                                  icon: Icons.admin_panel_settings_outlined,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
