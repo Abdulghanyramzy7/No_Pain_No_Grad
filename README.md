@@ -1,4 +1,4 @@
-# PLATE
+# Nexus
 
 PLATE is a gym management app with role-based interfaces for members, coaches, bar staff, and admins.
 
