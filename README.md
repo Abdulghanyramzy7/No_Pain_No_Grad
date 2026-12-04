@@ -1,6 +1,6 @@
 # Nexus
 
-PLATE is a gym management app with role-based interfaces for members, coaches, bar staff, and admins.
+Nexus is a gym management app with role-based interfaces for members, coaches, bar staff, and admins.
 
 ## Features
 
