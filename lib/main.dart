@@ -15,17 +15,25 @@ import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/hive_helper/bar_h
 import 'package:no_pain_no_grad/gym/view/customer_view/log_in/auth_hive_helper.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/log_in/cubit/cubit/auth_cubit.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/log_in/view/login_page.dart'
-    show LoginPage;
+    show LoginPage, loginDestinationForRole;
 import 'package:no_pain_no_grad/gym/core/models/occupancy/occupancy_store.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/clinet_model.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:no_pain_no_grad/firebase_options.dart';
-import 'package:no_pain_no_grad/gym/view/coach_view/data/firebase/coaching_repository.dart';
 import 'package:no_pain_no_grad/gym/view/coach_view/screens/1d/screen_1d.dart';
 import 'package:no_pain_no_grad/gym/view/coach_view/screens/2d/screen_2d.dart';
 import 'package:no_pain_no_grad/gym/view/coach_view/screens/8a/screen_8a.dart';
 import 'package:no_pain_no_grad/gym/view/coach_view/state/coaching_state.dart';
-import 'package:no_pain_no_grad/gym/view/coach_view/widgets/coaching_pending_screen.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/4d/screen_4d.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/4d/coach_bar_screen.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/4d/coach_order_tracking_screen.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/4d/coach_train_screen.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/5d/screen_5d.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/6d/screen_6d.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/7d/screen_7d.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/8d/screen_8d.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/9d/screen_9d.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/10d/screen_10d.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,9 +51,7 @@ void main() async {
   // صناديق الأدمن وتسجيل الدخول
   await Hive.openBox(AuthHiveHelper.authBox);
   await AuthHiveHelper.getSession();
-  final coachingRepository =
-      await CoachingRepository.load(AuthHiveHelper.memberId);
-  final coachingState = CoachingState(repository: coachingRepository);
+  final coachingState = CoachingState();
   await UserHiveHelper.init();
   await AdminbarHiveHelper.init();
 
@@ -61,57 +67,71 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({this.coachingState, super.key});
+  const MyApp({
+    this.coachingState,
+    this.loadDataProviders = true,
+    super.key,
+  });
 
   final CoachingState? coachingState;
+  final bool loadDataProviders;
 
   @override
   Widget build(BuildContext context) {
     final activeCoachingState = coachingState ?? CoachingState();
+    final initialHome = initialHomeForRole(
+      AuthHiveHelper.isLoggedIn ? AuthHiveHelper.userRole : null,
+    );
     return MultiBlocProvider(
       providers: [
         BlocProvider<AuthCubit>(
           create: (_) => AuthCubit(),
         ),
-        BlocProvider<UserCubit>(
-          create: (_) => UserCubit()..getUsers(),
-        ),
-        BlocProvider<admin_bar.BarCubit>(
-          create: (_) => admin_bar.BarCubit()..getBarSettings(),
-        ),
-        BlocProvider<customer_bar.BarCubit>(
-          create: (_) => customer_bar.BarCubit()..getBar(),
-        ),
-        BlocProvider<CoachCubit>(
-          create: (_) => CoachCubit()..getCoaches(),
-        ),
+        if (loadDataProviders) ...[
+          BlocProvider<UserCubit>(
+            create: (_) => UserCubit()..getUsers(),
+          ),
+          BlocProvider<admin_bar.BarCubit>(
+            create: (_) => admin_bar.BarCubit()..getBarSettings(),
+          ),
+          BlocProvider<customer_bar.BarCubit>(
+            create: (_) => customer_bar.BarCubit()..getBar(),
+          ),
+          BlocProvider<CoachCubit>(
+            create: (_) => CoachCubit()..getCoaches(),
+          ),
+        ],
       ],
       child: GetMaterialApp(
         debugShowCheckedModeBanner: false,
-        home: const LoginPage(),
+        home: initialHome,
         builder: (context, child) => BlocProvider.value(
           value: activeCoachingState,
           child: child ?? const SizedBox.shrink(),
         ),
-        routes: {
-          '/8A': (_) => const Screen8A(large: true),
-          '/1D': (_) => const Screen1D(large: true),
-          '/2D': (_) => const Screen2D(large: true),
-          // Keep the missing screen routes stable for the later merge.
-          '/4D': (_) => const CoachingPendingScreen(title: 'Coach home'),
-          '/coach-train': (_) =>
-              const CoachingPendingScreen(title: 'Coach training'),
-          '/coach-bar': (_) => const CoachingPendingScreen(title: 'Coach bar'),
-          '/coach-order': (_) =>
-              const CoachingPendingScreen(title: 'Coach order'),
-          '/5D': (_) => const CoachingPendingScreen(title: 'Clients'),
-          '/6D': (_) => const CoachingPendingScreen(title: 'Client plan'),
-          '/7D': (_) => const CoachingPendingScreen(title: 'Chats'),
-          '/8D': (_) => const CoachingPendingScreen(title: 'Other coaches'),
-          '/9D': (_) => const CoachingPendingScreen(title: 'Online coaching'),
-          '/10D': (_) => const CoachingPendingScreen(title: 'Coach profile'),
-        },
+        routes: createAppRoutes(),
       ),
     );
   }
 }
+
+Widget initialHomeForRole(String? role) {
+  if (role == null) return const LoginPage();
+  return loginDestinationForRole(role) ?? const LoginPage();
+}
+
+Map<String, WidgetBuilder> createAppRoutes() => {
+      '/8A': (_) => const Screen8A(large: true),
+      '/1D': (_) => const Screen1D(large: true),
+      '/2D': (_) => const Screen2D(large: true),
+      '/4D': (_) => const Screen4D(large: true),
+      '/coach-train': (_) => const CoachTrainScreen(large: true),
+      '/coach-bar': (_) => const CoachBarScreen(large: true),
+      '/coach-order': (_) => const CoachOrderTrackingScreen(large: true),
+      '/5D': (_) => const Screen5D(large: true),
+      '/6D': (_) => const Screen6D(large: true),
+      '/7D': (_) => const Screen7D(large: true),
+      '/8D': (_) => const Screen8D(large: true),
+      '/9D': (_) => const Screen9D(large: true),
+      '/10D': (_) => const Screen10D(large: true),
+    };

@@ -38,7 +38,7 @@ class AuthCubit extends Cubit<AuthState> {
     }
 
     await AuthHiveHelper.saveSession(memberId.trim(), role: dbRole);
-    emit(AuthSuccessState());
+    emit(AuthSuccessState(role: dbRole, memberId: id));
   }
   Future<void> logout() async {
     await AuthHiveHelper.clearSession();

@@ -285,4 +285,16 @@ Future<void> createTermination({
         .doc('state')
         .set(snapshot);
   }
+
+  Stream<List<Map<String, dynamic>>> ordersStreamForUser(String userId) {
+    return FirebaseFirestore.instance
+        .collection('orders')
+        .where('userId', isEqualTo: userId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => {...doc.data(), 'id': doc.id})
+              .toList(),
+        );
+  }
 }

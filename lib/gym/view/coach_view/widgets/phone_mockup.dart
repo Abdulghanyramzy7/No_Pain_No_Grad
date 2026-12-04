@@ -27,12 +27,11 @@ class PhoneMockup extends StatelessWidget {
       '1D' || '2D' => '/8A',
       '4D' => '/4D',
       '5D' || '6D' => '/5D',
-      '7D' || '8D' => '/7D',
-      '9D' => '/9D',
+      '7D' => '/7D',
+      '8D' || '9D' || 'coach-train' => '/4D',
       '10D' => '/10D',
       'coach-bar' => '/coach-bar',
-      'coach-order' => '/coach-order',
-      'coach-train' => '/coach-train',
+      'coach-order' => '/coach-bar',
       _ => '/$screenId',
     };
 

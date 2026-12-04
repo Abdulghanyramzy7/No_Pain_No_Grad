@@ -4,10 +4,23 @@ import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/overview/view/overview_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/log_in/cubit/cubit/auth_cubit.dart';
-import 'package:no_pain_no_grad/gym/view/coach_view/screens/2d/screen_2d.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/screens/4d/screen_4d.dart';
+
+typedef LoginDestinationBuilder = Widget? Function(String role);
+
+Widget? loginDestinationForRole(String role) {
+  if (role == 'admin') return const AdminOverviewPage();
+  if (role == 'coach') return const Screen4D(large: true);
+  if (role == 'client' || role == 'barWorker') {
+    return const CustomerHome();
+  }
+  return null;
+}
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({this.destinationBuilder, super.key});
+
+  final LoginDestinationBuilder? destinationBuilder;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -17,6 +30,7 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _idController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   String _selectedRole = "user"; // "user" أو "admin"
+  bool _hasNavigated = false;
 
   @override
   void dispose() {
@@ -30,18 +44,18 @@ class _LoginPageState extends State<LoginPage> {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is AuthSuccessState) {
-          final Widget targetPage;
-
-          if (_selectedRole == "admin") {
-            targetPage = const AdminOverviewPage();
-          } else if (_selectedRole == "coach") {
-            targetPage = const Screen2D(large: true);
-          // } else if (_selectedRole == "bar") {
-          //   targetPage = const BarHome();
-          } else {
-            targetPage = const CustomerHome();
+          if (_hasNavigated) return;
+          final targetPage = widget.destinationBuilder == null
+              ? loginDestinationForRole(state.role)
+              : widget.destinationBuilder!(state.role);
+          if (targetPage == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Unsupported account role')),
+            );
+            return;
           }
 
+          _hasNavigated = true;
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (_) => targetPage),
