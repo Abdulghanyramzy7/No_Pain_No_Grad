@@ -94,7 +94,7 @@ class AddUserPage extends StatelessWidget {
                         const SizedBox(height: 6),
                         _buildTextField(
                           controller: controller.addPasswordController,
-                          hint: "PLATE-4821",
+                          hint: "NEXUS-4821",
                         ),
                         const SizedBox(height: 16),
 
@@ -261,7 +261,7 @@ class AddUserPage extends StatelessWidget {
                             ),
                             children: [
                               TextSpan(
-                                text: "PLATE ",
+                                text: "NEXUS ",
                                 style: TextStyle(color: Color(0xFF1D2733)),
                               ),
                               TextSpan(
@@ -310,7 +310,7 @@ class AddUserPage extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    "Zamalek Club · Admin",
+                                    "",
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: Color(0xFF6B7886),

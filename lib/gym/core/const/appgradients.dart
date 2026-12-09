@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppGradients {
-  // تدرج الخلفية الأساسي الخاص بتطبيق PLATE (من أعلى لأسفل)
+  // تدرج الخلفية الأساسي الخاص بتطبيق NEXUS (من أعلى لأسفل)
   static const LinearGradient plateBackground = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,

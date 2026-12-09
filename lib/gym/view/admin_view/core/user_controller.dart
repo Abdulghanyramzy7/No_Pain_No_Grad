@@ -13,7 +13,7 @@ class UsersController extends GetxController {
   // ==================== متغيرات وشاشة إضافة مستخدم جديد (Add User Form) ====================
   final addPhoneController = TextEditingController();
   final addEmailController = TextEditingController();
-  final addPasswordController = TextEditingController(text: 'PLATE-4821');
+  final addPasswordController = TextEditingController(text: 'NEXUS-4821');
   final addStartDateController = TextEditingController(text: '16 Oct 2026');
   final addEndDateController = TextEditingController(text: '16 Oct 2027');
 

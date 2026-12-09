@@ -254,7 +254,31 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
                   ],
                 ),
                 const SizedBox(height: 30),
-
+Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Body measurements',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF102A33),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _editMeasurements,
+                      icon: const Icon(
+                        Icons.edit,
+                        size: 18,
+                        color: Color(0xFF2C8C77),
+                      ),
+                      label: const Text(
+                        'Edit',
+                        style: TextStyle(color: Color(0xFF2C8C77)),
+                      ),
+                    ),
+                  ],
+                ),
                 // 5. Body Measurements Section (Weight & Height)
                 Row(
                   children: [
@@ -390,6 +414,66 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
           ],
         ),
       ),
+    );
+  }
+Future<void> _editMeasurements() async {
+    final weightController = TextEditingController(
+      text: (user['weight'] ?? '').toString(),
+    );
+    final heightController = TextEditingController(
+      text: (user['height'] ?? '').toString(),
+    );
+
+    await showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Edit measurements'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: weightController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Weight (kg)'),
+              ),
+              TextField(
+                controller: heightController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Height (cm)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                final w = double.tryParse(weightController.text.trim());
+                final h = double.tryParse(heightController.text.trim());
+
+                if (w == null || h == null) {
+                  return;
+                }
+
+                await FirestoreService().updateUserFields(
+                  AuthHiveHelper.memberId,
+                  {'weight': w, 'height': h},
+                );
+
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                }
+
+                await _loadUser();
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
     );
   }
 

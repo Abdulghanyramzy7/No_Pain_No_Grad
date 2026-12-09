@@ -59,7 +59,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 16),
                   const Text(
-                    "PLATE",
+                    "NEXUS",
                     style: TextStyle(
                       fontSize: 36,
                       fontWeight: FontWeight.w800,

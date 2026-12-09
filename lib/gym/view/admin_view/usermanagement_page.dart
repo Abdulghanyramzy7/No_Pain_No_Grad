@@ -284,7 +284,7 @@ class UsersManagementPage extends StatelessWidget {
                             ),
                             children: [
                               TextSpan(
-                                text: "PLATE ",
+                                text: "NEXUS ",
                                 style: TextStyle(color: Color(0xFF1D2733)),
                               ),
                               TextSpan(
@@ -332,7 +332,7 @@ class UsersManagementPage extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    "Zamalek Club · Admin",
+                                    "",
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: Color(0xFF6B7886),

@@ -361,7 +361,7 @@ class AdminOverviewPage extends StatelessWidget {
                           text: const TextSpan(
                             style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, fontFamily: 'Inter'),
                             children: [
-                              TextSpan(text: "PLATE ", style: TextStyle(color: Color(0xFF1D2733))),
+                              TextSpan(text: "NEXUS ", style: TextStyle(color: Color(0xFF1D2733))),
                               TextSpan(text: "Admin", style: TextStyle(color: Color(0xFFF4877B))),
                             ],
                           ),
@@ -395,7 +395,7 @@ class AdminOverviewPage extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text("Dr. Khaled", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                                  Text("Zamalek Club · Admin", style: TextStyle(fontSize: 11, color: Color(0xFF6B7886))),
+                                  Text("", style: TextStyle(fontSize: 11, color: Color(0xFF6B7886))),
                                 ],
                               ),
                             ],
