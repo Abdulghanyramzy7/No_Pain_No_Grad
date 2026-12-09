@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/check_in_out/cubit/check_in_out_cubit.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/profile.dart';
@@ -355,64 +356,66 @@ class CheckInOutScreen extends StatelessWidget {
             ),
 
             // شريط التنقل السفلي
-            bottomNavigationBar: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -2),
+           bottomNavigationBar: FutureBuilder<bool?>(
+              future: FirestoreService().getBarService(),
+              builder: (context, snapshot) {
+                final barActive = snapshot.data ?? true;
+                return Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, -2),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: BottomNavigationBar(
-                currentIndex: 3,
-                backgroundColor: Colors.white,
-                elevation: 0,
-                type: BottomNavigationBarType.fixed,
-                selectedItemColor: const Color(0xFFF4877B),
-                unselectedItemColor: const Color(0xFF8C98A4),
-                selectedLabelStyle:
-                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
-                unselectedLabelStyle: const TextStyle(fontSize: 11),
-                onTap: (index) {
-                  // التنقل بين الصفحات باستخدام GetX
-                  if (index == 0) {
-                    Get.off(() => const CustomerHome());
-                  } else if (index == 1) {
-                    Get.off(() => const WeightsScreen());
-                  } else if (index == 2) {
-                    // Get.off(() => const BarPage());
-                  } else if (index == 3) {
-                    // Get.off(() => const TrainersListPage());
-                  } else if (index == 4) {
-                    Get.off(() => const ProfileScreen());
-                  }
-                },
-                items: const [
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.home_outlined),
-                    label: 'Home',
+                  child: BottomNavigationBar(
+                    currentIndex: barActive ? 3 : 2,
+                    backgroundColor: Colors.white,
+                    elevation: 0,
+                    type: BottomNavigationBarType.fixed,
+                    selectedItemColor: const Color(0xFFF4877B),
+                    unselectedItemColor: const Color(0xFF8C98A4),
+                    selectedLabelStyle: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 11),
+                    unselectedLabelStyle: const TextStyle(fontSize: 11),
+                    onTap: (index) {
+                      if (index == 0) {
+                        Get.off(() => const CustomerHome());
+                      } else if (index == 1) {
+                        Get.off(() => const WeightsScreen());
+                      } else if (index == (barActive ? 4 : 3)) {
+                        Get.off(() => const ProfileScreen());
+                      }
+                    },
+                    items: <BottomNavigationBarItem>[
+                      const BottomNavigationBarItem(
+                        icon: Icon(Icons.home_outlined),
+                        label: 'Home',
+                      ),
+                      const BottomNavigationBarItem(
+                        icon: Icon(Icons.fitness_center),
+                        label: 'Train',
+                      ),
+                      if (barActive)
+                        const BottomNavigationBarItem(
+                          icon: Icon(Icons.local_drink_rounded),
+                          label: 'Bar',
+                        ),
+                      const BottomNavigationBarItem(
+                        icon: Icon(Icons.person_outline),
+                        label: 'Coach',
+                      ),
+                      const BottomNavigationBarItem(
+                        icon: Icon(Icons.settings_outlined),
+                        label: 'Profile',
+                      ),
+                    ],
                   ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.fitness_center),
-                    label: 'Train',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.local_drink_rounded),
-                    label: 'Bar',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.person_outline),
-                    label: 'Coach',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.settings_outlined),
-                    label: 'Profile',
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           );
         },

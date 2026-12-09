@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/overview/view/overview_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/log_in/cubit/cubit/auth_cubit.dart';
@@ -15,7 +16,23 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final TextEditingController _idController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  
   String _selectedRole = "user"; // "user" أو "admin"
+
+  bool barActive = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBarStatus();
+  }
+
+  Future<void> _loadBarStatus() async {
+    final active = await FirestoreService().getBarService();
+    if (mounted && active != null) {
+      setState(() => barActive = active);
+    }
+  }
 
   @override
   void dispose() {
@@ -156,16 +173,18 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Row(
+                         Row(
                             children: [
-                              Expanded(
-                                child: _buildRoleOption(
-                                  label: "Bar",
-                                  value: "barWorker",
-                                  icon: Icons.local_bar_outlined,
+                              if (barActive) ...[
+                                Expanded(
+                                  child: _buildRoleOption(
+                                    label: "Bar",
+                                    value: "barWorker",
+                                    icon: Icons.local_bar_outlined,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 6),
+                                const SizedBox(width: 6),
+                              ],
                               Expanded(
                                 child: _buildRoleOption(
                                   label: "Admin",
