@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../widgets/coaching_widgets.dart';
 import '../../widgets/phone_mockup.dart';
 import '../../state/coaching_scope.dart';
-import 'controllers/plan_editor_controller.dart';
+import '../../state/coaching_state.dart';
 import 'models/plan_exercise_model.dart';
 import 'widgets/plan_editor_widgets.dart';
 import 'widgets/plan_summary_stat.dart';
@@ -19,8 +19,6 @@ class Screen6D extends StatefulWidget {
 }
 
 class _Screen6DState extends State<Screen6D> {
-  late final PlanEditorController _controller;
-  bool _controllerInitialized = false;
   final _exercises = const [
     PlanExerciseModel(name: 'Bench Press', initialLoad: 65),
     PlanExerciseModel(name: 'Chest Press', initialLoad: 50),
@@ -28,21 +26,8 @@ class _Screen6DState extends State<Screen6D> {
   ];
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_controllerInitialized) return;
-    _controller = PlanEditorController(CoachingScope.of(context).loads);
-    _controllerInitialized = true;
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final coachingState = CoachingScope.of(context);
     return PhoneMockup(
       screenId: '6D',
       title: 'Client & plan editor',
@@ -87,14 +72,13 @@ class _Screen6DState extends State<Screen6D> {
               const PlanSummaryStat(value: '65', label: 'Bench PR'),
             ],
           ),
-          BlocBuilder<PlanEditorController, int>(
-            bloc: _controller,
+          BlocBuilder<CoachingState, int>(
+            bloc: coachingState,
             builder: (context, state) => PlanSummaryCard(
               exercises: _exercises,
-              loads: _controller.loads,
+              loads: coachingState.loads,
               onAdjust: (index, delta) {
-                _controller.adjust(index, delta);
-                CoachingScope.of(context).adjustLoad(index, delta);
+                coachingState.adjustLoad(index, delta);
               },
             ),
           ),

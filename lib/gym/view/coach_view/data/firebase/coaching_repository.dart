@@ -10,12 +10,8 @@ class CoachingRepository {
   static Future<CoachingRepository> load(String memberId) async {
     if (memberId.isEmpty) return CoachingRepository(memberId);
 
-    try {
-      final snapshot = await FirestoreService().getCoachingSnapshot(memberId);
-      return CoachingRepository(memberId, snapshot);
-    } catch (_) {
-      return CoachingRepository(memberId);
-    }
+    final snapshot = await FirestoreService().getCoachingSnapshot(memberId);
+    return CoachingRepository(memberId, snapshot);
   }
 
   Map<String, Object?>? loadSnapshot() => _snapshot;

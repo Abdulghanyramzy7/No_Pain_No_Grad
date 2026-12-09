@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -14,6 +16,8 @@ class CoachingScope extends StatelessWidget {
       BlocProvider.value(value: cubit, child: child);
 
   static CoachingState of(BuildContext context) {
-    return context.read<CoachingState>();
+    final state = context.read<CoachingState>();
+    unawaited(state.ensureActiveMemberLoaded());
+    return state;
   }
 }

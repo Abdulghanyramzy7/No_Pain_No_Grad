@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:no_pain_no_grad/gym/view/customer_view/log_in/auth_hive_helper.dart';
 
 import '../data/firebase/coaching_repository.dart';
 
@@ -65,15 +66,72 @@ class CoachingContact {
 }
 
 class CoachingState extends Cubit<int> {
-  CoachingState({this.repository}) : super(0) {
-    _restore();
+  CoachingState({CoachingRepository? repository})
+      : repository = repository,
+        super(0) {
+    if (repository != null) {
+      _loadedMemberId = repository.memberId;
+      _restore();
+    }
+    unawaited(ensureActiveMemberLoaded());
   }
 
-  final CoachingRepository? repository;
+  CoachingRepository? repository;
+  String? _loadedMemberId;
+  String? _loadingMemberId;
+  Future<void>? _loadFuture;
+  int _localRevision = 0;
+
+  Future<void> ensureActiveMemberLoaded() {
+    final memberId = AuthHiveHelper.memberId.trim();
+    if (memberId.isEmpty || _loadedMemberId == memberId) {
+      return Future<void>.value();
+    }
+    if (_loadingMemberId == memberId && _loadFuture != null) {
+      return _loadFuture!;
+    }
+
+    final revisionAtStart = _localRevision;
+    _loadingMemberId = memberId;
+    late final Future<void> request;
+    request = _loadMember(memberId, revisionAtStart).whenComplete(() {
+      if (identical(_loadFuture, request)) {
+        _loadFuture = null;
+        _loadingMemberId = null;
+      }
+    });
+    _loadFuture = request;
+    return request;
+  }
+
+  Future<void> _loadMember(String memberId, int revisionAtStart) async {
+    try {
+      final loadedRepository = await CoachingRepository.load(memberId);
+      if (isClosed || AuthHiveHelper.memberId.trim() != memberId) return;
+
+      repository = loadedRepository;
+      _loadedMemberId = memberId;
+      if (_localRevision == revisionAtStart) {
+        _restore();
+        emit(state + 1);
+      } else {
+        await _persist();
+      }
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'Coaching Firestore loading',
+        ),
+      );
+    }
+  }
 
   Future<void> flush() => _persist();
 
   Future<void> _persist() async {
+    await ensureActiveMemberLoaded();
     final store = repository;
     if (store == null || isClosed) return;
     try {
@@ -98,7 +156,7 @@ class CoachingState extends Cubit<int> {
         FlutterErrorDetails(
           exception: error,
           stack: stackTrace,
-          library: 'PLATE local coaching persistence',
+          library: 'Coaching Firestore persistence',
         ),
       );
     }
@@ -106,6 +164,7 @@ class CoachingState extends Cubit<int> {
 
   void _changed() {
     if (isClosed) return;
+    _localRevision++;
     emit(state + 1);
     unawaited(_persist());
   }

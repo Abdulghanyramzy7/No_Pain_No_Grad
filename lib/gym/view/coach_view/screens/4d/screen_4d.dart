@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/services/firestore_service.dart';
 import '../../../customer_view/log_in/auth_hive_helper.dart';
 import '../../../admin_view/core/model/user_model.dart';
+import '../../state/coaching_scope.dart';
 import '../../widgets/coaching_widgets.dart';
 import '../../widgets/phone_mockup.dart';
 import 'widgets/coach_home_widgets.dart';
@@ -48,7 +49,9 @@ class _Screen4DState extends State<Screen4D> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<_CoachHomeData>(
+  Widget build(BuildContext context) {
+    CoachingScope.of(context);
+    return FutureBuilder<_CoachHomeData>(
         future: _homeData,
         builder: (context, snapshot) {
           final data = snapshot.data;
@@ -151,6 +154,7 @@ class _Screen4DState extends State<Screen4D> {
           );
         },
       );
+  }
 }
 
 class _CoachHomeData {

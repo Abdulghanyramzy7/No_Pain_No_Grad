@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../state/coaching_scope.dart';
+import '../../state/coaching_state.dart';
 import '../../widgets/coaching_widgets.dart';
 import '../../widgets/phone_mockup.dart';
-import 'controllers/coach_booking_controller.dart';
 import 'widgets/booking_request_card.dart';
 import 'widgets/coach_booking_widgets.dart';
 
@@ -18,31 +18,11 @@ class Screen9D extends StatefulWidget {
 }
 
 class _Screen9DState extends State<Screen9D> {
-  late final CoachBookingController _controller;
-  bool _controllerInitialized = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_controllerInitialized) return;
-    final shared = CoachingScope.of(context);
-    _controller = CoachBookingController(
-      acceptingBookings: shared.acceptingBookings,
-      requestDecision: shared.requestDecision,
-    );
-    _controllerInitialized = true;
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CoachBookingController, int>(
-      bloc: _controller,
+    final coachingState = CoachingScope.of(context);
+    return BlocBuilder<CoachingState, int>(
+      bloc: coachingState,
       builder: (context, state) => PhoneMockup(
         screenId: '9D',
         title: 'Online training',
@@ -70,7 +50,7 @@ class _Screen9DState extends State<Screen9D> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _controller.acceptingBookings
+                          coachingState.acceptingBookings
                               ? '5 online clients · 3 sessions today'
                               : 'Bookings are paused',
                           style: const TextStyle(
@@ -82,18 +62,15 @@ class _Screen9DState extends State<Screen9D> {
                     ),
                   ),
                   Switch.adaptive(
-                    value: _controller.acceptingBookings,
-                    onChanged: (_) {
-                      _controller.toggleBookings();
-                      CoachingScope.of(context).toggleBookings();
-                    },
+                    value: coachingState.acceptingBookings,
+                    onChanged: (_) => coachingState.toggleBookings(),
                     activeTrackColor: const Color(0xFF5FD0BF),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ],
               ),
             ),
-            if (!_controller.acceptingBookings)
+            if (!coachingState.acceptingBookings)
               const Padding(
                 padding: EdgeInsets.only(left: 2, bottom: 8),
                 child: Text(
@@ -136,15 +113,13 @@ class _Screen9DState extends State<Screen9D> {
               ),
             ),
             BookingRequestCard(
-              decision: _controller.requestDecision,
+              decision: coachingState.requestDecision,
               onDecline: () {
-                _controller.decideRequest('Declined');
-                CoachingScope.of(context).decideRequest('Declined');
+                coachingState.decideRequest('Declined');
                 showAppNotice(context, 'Booking request declined');
               },
               onAccept: () {
-                _controller.decideRequest('Accepted');
-                CoachingScope.of(context).decideRequest('Accepted');
+                coachingState.decideRequest('Accepted');
                 showAppNotice(context, 'Nour’s session request accepted');
               },
             ),
