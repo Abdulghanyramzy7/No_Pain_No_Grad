@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
+import 'package:no_pain_no_grad/gym/view/customer_view/coach/view/trainers_list_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/bar_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/profile.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/weights/weights.dart';
-import 'package:no_pain_no_grad/gym/view/coach_view/screens/8a/screen_8a.dart';
 
-class CustomerBottomNavBar extends StatelessWidget {
+class CustomerBottomNavBar extends StatefulWidget {
   final int currentIndex;
   final VoidCallback? onCoachTapWhenOnChat;
 
@@ -15,10 +16,37 @@ class CustomerBottomNavBar extends StatelessWidget {
     this.onCoachTapWhenOnChat,
   });
 
+  @override
+  State<CustomerBottomNavBar> createState() => _CustomerBottomNavBarState();
+}
+
+class _CustomerBottomNavBarState extends State<CustomerBottomNavBar> {
+  bool barActive = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBarStatus();
+  }
+
+  Future<void> _loadBarStatus() async {
+    final active = await FirestoreService().getBarService();
+    if (mounted && active != null) {
+      setState(() => barActive = active);
+    }
+  }
+
+  int get _coachIndex => barActive ? 3 : 2;
+
+  int get _safeIndex {
+    if (!barActive && widget.currentIndex > 2) return widget.currentIndex - 1;
+    return widget.currentIndex;
+  }
+
   void _onTap(BuildContext context, int index) {
-    if (index == currentIndex) {
-      if (index == 3 && onCoachTapWhenOnChat != null) {
-        onCoachTapWhenOnChat!();
+    if (index == _safeIndex) {
+      if (index == _coachIndex && widget.onCoachTapWhenOnChat != null) {
+        widget.onCoachTapWhenOnChat!();
       }
       return;
     }
@@ -26,8 +54,8 @@ class CustomerBottomNavBar extends StatelessWidget {
     final Widget targetPage = switch (index) {
       0 => const CustomerHome(),
       1 => const WeightsScreen(),
-      2 => const BarPage(),
-      3 => const Screen8A(large: true),
+      2 => barActive ? const BarPage() : const TrainersListPage(),
+      3 => barActive ? const TrainersListPage() : const ProfileScreen(),
       _ => const ProfileScreen(),
     };
 
@@ -52,7 +80,7 @@ class CustomerBottomNavBar extends StatelessWidget {
         ],
       ),
       child: BottomNavigationBar(
-        currentIndex: currentIndex,
+        currentIndex: _safeIndex,
         backgroundColor: Colors.white,
         elevation: 0,
         type: BottomNavigationBarType.fixed,
@@ -62,24 +90,25 @@ class CustomerBottomNavBar extends StatelessWidget {
             const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
         unselectedLabelStyle: const TextStyle(fontSize: 11),
         onTap: (index) => _onTap(context, index),
-        items: const [
-          BottomNavigationBarItem(
+        items: <BottomNavigationBarItem>[
+          const BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
             label: 'Home',
           ),
-          BottomNavigationBarItem(
+          const BottomNavigationBarItem(
             icon: Icon(Icons.fitness_center),
             label: 'Train',
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.local_drink_rounded),
-            label: 'Bar',
-          ),
-          BottomNavigationBarItem(
+          if (barActive)
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.local_drink_rounded),
+              label: 'Bar',
+            ),
+          const BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
             label: 'Coach',
           ),
-          BottomNavigationBarItem(
+          const BottomNavigationBarItem(
             icon: Icon(Icons.settings_outlined),
             label: 'Profile',
           ),

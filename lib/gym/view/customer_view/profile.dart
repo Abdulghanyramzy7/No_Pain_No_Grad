@@ -25,16 +25,19 @@ Map<String, dynamic> user = {};
     _loadUser();
   }
 
-  int ordersCount = 0;
+ int ordersCount = 0;
+  bool barActive = true;
 
   Future<void> _loadUser() async {
     final data = await FirestoreService().getUserById(AuthHiveHelper.memberId);
     final orders =
         await FirestoreService().getOrdersCount(AuthHiveHelper.memberId);
+    final active = await FirestoreService().getBarService();
     if (data != null && mounted) {
       setState(() {
         user = data;
         ordersCount = orders;
+        if (active != null) barActive = active;
       });
     }
   }
@@ -249,12 +252,39 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
                    _buildStatCard((user['daysUsed'] ?? 0).toString(), 'Visits'),
                     const SizedBox(width: 10),
                     _buildStatCard('28', 'Workouts'),
-                    const SizedBox(width: 10),
-                   _buildStatCard(ordersCount.toString(), 'Orders'),
+                   if (barActive) ...[
+                      const SizedBox(width: 10),
+                      _buildStatCard(ordersCount.toString(), 'Orders'),
+                    ],
+                   
                   ],
                 ),
                 const SizedBox(height: 30),
-
+Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Body measurements',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF102A33),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _editMeasurements,
+                      icon: const Icon(
+                        Icons.edit,
+                        size: 18,
+                        color: Color(0xFF2C8C77),
+                      ),
+                      label: const Text(
+                        'Edit',
+                        style: TextStyle(color: Color(0xFF2C8C77)),
+                      ),
+                    ),
+                  ],
+                ),
                 // 5. Body Measurements Section (Weight & Height)
                 Row(
                   children: [
@@ -296,25 +326,27 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
                           );
                         },
                       ),
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
-                        title: const Text(
-                          'My orders',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF102A33),
+                      if (barActive) ...[
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                        ListTile(
+                          title: const Text(
+                            'My orders',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF102A33),
+                            ),
                           ),
+                          trailing: const Icon(Icons.chevron_right,
+                              color: Colors.grey),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const UserCartPage()),
+                            );
+                          },
                         ),
-                        trailing:
-                            const Icon(Icons.chevron_right, color: Colors.grey),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const UserCartPage()),
-                          );
-                        },
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -337,8 +369,9 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
             ),
           ],
         ),
+        
         child: BottomNavigationBar(
-          currentIndex: 4,
+          currentIndex: barActive ? 4 : 3,
           backgroundColor: Colors.white,
           elevation: 0,
           type: BottomNavigationBarType.fixed,
@@ -348,48 +381,101 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
               const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
           unselectedLabelStyle: const TextStyle(fontSize: 11),
           onTap: (index) {
-            // التنقل بناءً على الزرار المختار
-            if (index == 0) {
-              Get.off(() => const CustomerHome());
-            }
-            if (index == 1) {
-              Get.off(() => const WeightsScreen());
-            }
-            if (index == 2) {
-              Get.off(() => const BarPage());
-            }
-            if (index == 3) {
-              Get.off(() => const TrainersListPage());
-            }
-            if (index == 4) {
-              Get.off(() => const ProfileScreen());
-            }
-            // يمكنك إضافة باقي الصفحات هنا لو حابة (Home, Train, Profile)
+            final pages = <Widget>[
+              const CustomerHome(),
+              const WeightsScreen(),
+              if (barActive) const BarPage(),
+              const TrainersListPage(),
+              const ProfileScreen(),
+            ];
+            Get.off(() => pages[index]);
           },
-          items: const [
-            BottomNavigationBarItem(
+          items: <BottomNavigationBarItem>[
+            const BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),
               label: 'Home',
             ),
-            BottomNavigationBarItem(
+            const BottomNavigationBarItem(
               icon: Icon(Icons.fitness_center),
               label: 'Train',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.local_drink_rounded),
-              label: 'Bar',
-            ),
-            BottomNavigationBarItem(
+            if (barActive)
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.local_drink_rounded),
+                label: 'Bar',
+              ),
+            const BottomNavigationBarItem(
               icon: Icon(Icons.person_outline),
               label: 'Coach',
             ),
-            BottomNavigationBarItem(
+            const BottomNavigationBarItem(
               icon: Icon(Icons.settings_outlined),
               label: 'Profile',
             ),
           ],
         ),
+        
       ),
+    );
+  }
+Future<void> _editMeasurements() async {
+    final weightController = TextEditingController(
+      text: (user['weight'] ?? '').toString(),
+    );
+    final heightController = TextEditingController(
+      text: (user['height'] ?? '').toString(),
+    );
+
+    await showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Edit measurements'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: weightController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Weight (kg)'),
+              ),
+              TextField(
+                controller: heightController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Height (cm)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                final w = double.tryParse(weightController.text.trim());
+                final h = double.tryParse(heightController.text.trim());
+
+                if (w == null || h == null) {
+                  return;
+                }
+
+                await FirestoreService().updateUserFields(
+                  AuthHiveHelper.memberId,
+                  {'weight': w, 'height': h},
+                );
+
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                }
+
+                await _loadUser();
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
     );
   }
 

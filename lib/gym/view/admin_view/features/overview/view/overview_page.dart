@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
 import 'package:no_pain_no_grad/gym/core/models/occupancy/occupancy_store.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/core/admin_header.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/core/model/user_model.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/Edit_Prices&History/view/Edit_Prices&History_page.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/control_on_users/cubit/cubit/users_cubit.dart';
@@ -370,7 +371,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                         ),
                         children: [
                           TextSpan(
-                              text: "PLATE ",
+                              text: "NEXUS ",
                               style: TextStyle(color: Color(0xFF1D2733))),
                           TextSpan(
                               text: "Admin",
@@ -386,42 +387,7 @@ class _AdminOverviewPageState extends State<AdminOverviewPage> {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: const Color(0xFFE3ECEA)),
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFDE0DC),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              "DK",
-                              style: TextStyle(
-                                color: Color(0xFFF4877B),
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Dr. Khaled",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 14),
-                              ),
-                              Text(
-                                "Zamalek Club · Admin",
-                                style: TextStyle(
-                                    fontSize: 11, color: Color(0xFF6B7886)),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                     child: const AdminHeader(),
                     ),
                     const SizedBox(height: 20),
                     _buildDrawerItem(

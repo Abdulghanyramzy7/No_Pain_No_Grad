@@ -25,7 +25,8 @@ class _CustomerHomeState extends State<CustomerHome> {
   double crowdPercentage = 0;
   int insideCount = 0;
   StreamSubscription<int>? _insideSub;
-  bool isCheckedIn = false;
+ bool isCheckedIn = false;
+  bool barActive = true;
 
   String userName = "";
 
@@ -33,6 +34,7 @@ class _CustomerHomeState extends State<CustomerHome> {
   void initState() {
     super.initState();
     _loadUser();
+    _loadBarStatus();
     _startInsideCount();
   }
 
@@ -40,6 +42,13 @@ class _CustomerHomeState extends State<CustomerHome> {
     final data = await FirestoreService().getUserById(AuthHiveHelper.memberId);
     if (data != null && mounted) {
       setState(() => userName = data['name'] ?? "");
+    }
+  }
+
+  Future<void> _loadBarStatus() async {
+    final active = await FirestoreService().getBarService();
+    if (mounted && active != null) {
+      setState(() => barActive = active);
     }
   }
 
@@ -385,25 +394,27 @@ class _CustomerHomeState extends State<CustomerHome> {
                                 );
                               },
                             ),
-                            const Divider(height: 1, indent: 16, endIndent: 16),
-                            ListTile(
-                              title: const Text(
-                                'My orders',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF102A33),
-                                ),
-                              ),
-                              trailing: const Icon(Icons.chevron_right,
-                                  color: Colors.grey),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (_) => const UserCartPage()),
-                                );
-                              },
+                            if (barActive) ...[
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                        ListTile(
+                          title: const Text(
+                            'My orders',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF102A33),
                             ),
+                          ),
+                          trailing: const Icon(Icons.chevron_right,
+                              color: Colors.grey),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const UserCartPage()),
+                            );
+                          },
+                        ),
+                      ],
                           ],
                         ),
                       ),
@@ -438,47 +449,41 @@ class _CustomerHomeState extends State<CustomerHome> {
           selectedLabelStyle:
               const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
           unselectedLabelStyle: const TextStyle(fontSize: 11),
-          onTap: (index) {
-            // التنقل بناءً على الزرار المختار
-            if (index == 0) {
-              Get.off(() => const CustomerHome());
-            }
-            if (index == 1) {
-              Get.off(() => const WeightsScreen());
-            }
-            if (index == 2) {
-              Get.off(() => const BarPage());
-            }
-            if (index == 3) {
-              Get.off(() => const TrainersListPage());
-            }
-            if (index == 4) {
-              Get.off(() => const ProfileScreen());
-            }
-            // يمكنك إضافة باقي الصفحات هنا لو حابة (Home, Train, Profile)
+         
+         onTap: (index) {
+            final pages = <Widget>[
+              const CustomerHome(),
+              const WeightsScreen(),
+              if (barActive) const BarPage(),
+              const TrainersListPage(),
+              const ProfileScreen(),
+            ];
+            Get.off(() => pages[index]);
           },
-          items: const [
-            BottomNavigationBarItem(
+          items: <BottomNavigationBarItem>[
+            const BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),
               label: 'Home',
             ),
-            BottomNavigationBarItem(
+            const BottomNavigationBarItem(
               icon: Icon(Icons.fitness_center),
               label: 'Train',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.local_drink_rounded),
-              label: 'Bar',
-            ),
-            BottomNavigationBarItem(
+            if (barActive)
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.local_drink_rounded),
+                label: 'Bar',
+              ),
+            const BottomNavigationBarItem(
               icon: Icon(Icons.person_outline),
               label: 'Coach',
             ),
-            BottomNavigationBarItem(
+            const BottomNavigationBarItem(
               icon: Icon(Icons.settings_outlined),
               label: 'Profile',
             ),
           ],
+         
         ),
       ),
     );
