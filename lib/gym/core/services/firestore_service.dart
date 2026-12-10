@@ -375,5 +375,40 @@ Future<void> acceptOrderAndDeductStock(String orderId, {int? prepMinutes}) async
         .update({'status': 'pickedUp', 'staffConfirmed': true});
   }
 
+  /// عدد الزيارات الشغالة في كل ساعة النهارده (من users/{id}/visits).
+  /// بترجّع Map: الساعة (0-23) -> العدد.
+  Future<Map<int, int>> todayHourlyOccupancy() async {
+    final db = FirebaseFirestore.instance;
+    final now = DateTime.now();
+    final startOfDay = DateTime(now.year, now.month, now.day);
+    final users = await db
+        .collection('users')
+        .where('lastCheckIn',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+        .get();
+    final result = <int, int>{for (var h = 0; h < 24; h++) h: 0};
+    for (final u in users.docs) {
+      final visits = await u.reference
+          .collection('visits')
+          .where('checkIn',
+              isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .get();
+      for (final v in visits.docs) {
+        final inT = (v.data()['checkIn'] as Timestamp?)?.toDate();
+        if (inT == null) continue;
+        final outT = (v.data()['checkOut'] as Timestamp?)?.toDate() ?? now;
+        for (var h = 0; h < 24; h++) {
+          final hs = startOfDay.add(Duration(hours: h));
+          final he = hs.add(const Duration(hours: 1));
+          if (inT.isBefore(he) && outT.isAfter(hs)) {
+            result[h] = result[h]! + 1;
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+
 }
     
