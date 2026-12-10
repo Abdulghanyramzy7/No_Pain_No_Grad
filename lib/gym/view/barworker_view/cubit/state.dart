@@ -1,12 +1,4 @@
-
-
-
-
-
-
-
-
-import '../models.dart';
+import 'package:no_pain_no_grad/gym/view/barworker_view/model.dart';
 
 class GymState {
   const GymState({
@@ -14,12 +6,18 @@ class GymState {
     required this.products,
     this.tab = OrderStatus.newOrder,
     this.byMember = false,
+    this.loading = true,
+    this.inside = 0,
+    this.capacity = 100,
   });
 
   final List<Order> orders;
   final List<Product> products;
   final OrderStatus tab; // selected tab in "All orders"
   final bool byMember; // All orders / By member
+  final bool loading; // لسه مستنيين أول رد من Firestore
+  final int inside; // عدد اللي جوه الجيم (Live floor)
+  final int capacity; // السعة القصوى
 
   List<Order> get visibleOrders => orders.where((o) => o.status == tab).toList();
   int count(OrderStatus s) => orders.where((o) => o.status == s).length;
@@ -29,29 +27,17 @@ class GymState {
     List<Product>? products,
     OrderStatus? tab,
     bool? byMember,
+    bool? loading,
+    int? inside,
+    int? capacity,
   }) =>
       GymState(
         orders: orders ?? this.orders,
         products: products ?? this.products,
         tab: tab ?? this.tab,
         byMember: byMember ?? this.byMember,
+        loading: loading ?? this.loading,
+        inside: inside ?? this.inside,
+        capacity: capacity ?? this.capacity,
       );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-// part of 'gym_cubit.dart';
-
-// @immutable
-// sealed class GymState {}
-
-// final class GymInitial extends GymState {}

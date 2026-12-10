@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/overview/view/overview_page.dart';
+import 'package:no_pain_no_grad/gym/view/barworker_view/Screen.dart';
+import 'package:no_pain_no_grad/gym/view/barworker_view/cubit/cubit.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/log_in/cubit/cubit/auth_cubit.dart';
 
@@ -33,10 +35,11 @@ class _LoginPageState extends State<LoginPage> {
 
           if (_selectedRole == "admin") {
             targetPage = const AdminOverviewPage();
-          // } else if (_selectedRole == "coach") {
-          //   targetPage = const CoachHome();
-          // } else if (_selectedRole == "bar") {
-          //   targetPage = const BarHome();
+          } else if (_selectedRole == "barWorker") {
+            targetPage = BlocProvider(
+              create: (_) => GymCubit(),
+              child: const Shell(),
+            );
           } else {
             targetPage = const CustomerHome();
           }

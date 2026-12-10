@@ -263,4 +263,117 @@ Future<void> createTermination({
         .snapshots()
         .map((snap) => snap.docs.length);
   }
+    /// بيتابع الأوردرات النشطة للـ Bar worker لحظة بلحظة
+  Stream<List<Map<String, dynamic>>> activeOrdersStream() {
+    return FirebaseFirestore.instance
+        .collection('orders')
+        .where('status', whereIn: ['placed', 'preparing', 'ready'])
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+      // الترتيب هنا بدل orderBy عشان منحتاجش composite index
+      list.sort((a, b) {
+        final ta = (a['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+        final tb = (b['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+        return tb.compareTo(ta);
+              });
+      return list;
+    });
+  }
+
+  // ========== Bar worker: Orders (الدالتين الجداد) ==========
+
+  String? _itemProductId(Map<String, dynamic> item) =>
+      (item['productId'] ?? item['id'])?.toString();
+
+  int _itemQty(Map<String, dynamic> item) =>
+      ((item['quantity'] ?? item['qty'] ?? 1) as num).toInt();
+
+  /// Stock check لشاشة Review: لكل صنف في الأوردر بيرجّع
+  /// {title, needed, available, enough}.
+  Future<List<Map<String, dynamic>>> stockCheckForOrder(String orderId) async {
+    final db = FirebaseFirestore.instance;
+    final order = await db.collection('orders').doc(orderId).get();
+    final items =
+        List<Map<String, dynamic>>.from(order.data()?['items'] ?? const []);
+    final result = <Map<String, dynamic>>[];
+    for (final item in items) {
+      final pid = _itemProductId(item);
+      if (pid == null) continue;
+      final p = await db.collection('products').doc(pid).get();
+      final available = ((p.data()?['stockQuantity'] ?? 0) as num).toInt();
+      final needed = _itemQty(item);
+      result.add({
+        'title': p.data()?['productTitle'] ?? pid,
+        'needed': needed,
+        'available': available,
+        'enough': available >= needed,
+      });
+    }
+    return result;
+  }
+
+  /// Accept: بيخصم الكميات من products.stockQuantity وبيغيّر الحالة
+  /// لـ preparing في Transaction واحدة (يا كله يتنفذ يا ولا حاجة).
+  /// لو المخزون مش كفاية بيرمي Exception عشان الـ UI يعرض رسالة.
+Future<void> acceptOrderAndDeductStock(String orderId, {int? prepMinutes}) async {    final db = FirebaseFirestore.instance;
+    final orderRef = db.collection('orders').doc(orderId);
+
+    await db.runTransaction((tx) async {
+      final orderSnap = await tx.get(orderRef);
+      final data = orderSnap.data();
+      if (data == null) throw Exception('Order not found');
+      if (data['status'] != 'placed') return; // اتعامل معاه قبل كده
+
+      final items =
+          List<Map<String, dynamic>>.from(data['items'] ?? const []);
+
+      // كل القراءات الأول (شرط الـ Transaction)، وبعدين الكتابة.
+      final needed = <String, int>{};
+      for (final item in items) {
+        final pid = _itemProductId(item);
+        if (pid == null) continue;
+        needed[pid] = (needed[pid] ?? 0) + _itemQty(item);
+      }
+
+      final snaps = <String, DocumentSnapshot<Map<String, dynamic>>>{};
+      for (final pid in needed.keys) {
+        snaps[pid] = await tx.get(db.collection('products').doc(pid));
+      }
+
+      for (final e in needed.entries) {
+        final stock = ((snaps[e.key]!.data()?['stockQuantity'] ?? 0) as num).toInt();
+        if (stock < e.value) {
+          throw Exception('Not enough stock for product ${e.key}');
+        }
+      }
+
+      for (final e in needed.entries) {
+        final stock = ((snaps[e.key]!.data()?['stockQuantity'] ?? 0) as num).toInt();
+        tx.update(db.collection('products').doc(e.key),
+            {'stockQuantity': stock - e.value});
+      }
+      tx.update(orderRef, {
+        'status': 'preparing',
+        if (prepMinutes != null) 'prepMinutes': prepMinutes,
+      });    });
+  }
+
+  /// Reject: الأوردر بيبقى cancelled ومعاه السبب.
+  Future<void> rejectOrderWithReason(String orderId, String reason) {
+    return FirebaseFirestore.instance
+        .collection('orders')
+        .doc(orderId)
+        .update({'status': 'cancelled', 'cancelReason': reason});
+  }
+
+  /// Confirm handover: تأكيد الـ Bar worker، والأوردر بيتقفل pickedUp.
+  Future<void> confirmHandoverByStaff(String orderId) {
+    return FirebaseFirestore.instance
+        .collection('orders')
+        .doc(orderId)
+        .update({'status': 'pickedUp', 'staffConfirmed': true});
+  }
+
 }
+    

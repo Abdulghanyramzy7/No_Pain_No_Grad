@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:no_pain_no_grad/gym/view/barworker_view/cubit/cubit.dart';
 import 'package:no_pain_no_grad/gym/view/barworker_view/cubit/state.dart';
+import 'package:no_pain_no_grad/gym/view/barworker_view/model.dart';
 import 'package:no_pain_no_grad/gym/view/barworker_view/widget.dart';
-
-import 'models.dart';
-
 
 
 class Shell extends StatefulWidget {
@@ -75,7 +73,7 @@ class OrdersScreen extends StatelessWidget {
           onSelectionChanged: (v) => context.read<GymCubit>().setByMember(v.first),
         ),
         const SizedBox(height: 12),
-        if (s.byMember) const MembersView() else AllOrdersView(state: s),
+        if (s.byMember) MembersView(orders: s.orders) else AllOrdersView(state: s),
       ]),
     );
   }
@@ -88,16 +86,26 @@ class AllOrdersView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = state.visibleOrders;
+    final ratio = state.capacity == 0
+        ? 0.0
+        : (state.inside / state.capacity).clamp(0.0, 1.0);
+    // TODO: الحدود دي مني؛ لو في حدود Busy/Moderate/Light في settings/occupancy استخدميها.
+    final (crowdLabel, crowdBg, crowdFg) = ratio >= .75
+        ? ('Packed', const Color(0xFFFFE3DF), const Color(0xFFC2453A))
+        : ratio >= .4
+            ? ('Moderate', const Color(0xFFFFF3D6), const Color(0xFF9A6B00))
+            : ('Light', const Color(0xFFD8F5EC), const Color(0xFF1F8A73));
+
     return Column(children: [
       Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('LIVE FLOOR', style: TextStyle(color: Colors.grey, fontSize: 12)),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('77 people inside', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-            tag('Packed', const Color(0xFFFFE3DF), const Color(0xFFC2453A)),
+            Text('${state.inside} people inside', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            tag(crowdLabel, crowdBg, crowdFg),
           ]),
           const SizedBox(height: 8),
-          const LinearProgressIndicator(value: .77, color: coral, backgroundColor: mint, minHeight: 8),
+          LinearProgressIndicator(value: ratio, color: coral, backgroundColor: mint, minHeight: 8),
         ]),
       ),
       SizedBox(
@@ -114,7 +122,9 @@ class AllOrdersView extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      if (list.isEmpty)
+      if (state.loading)
+        const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
+      else if (list.isEmpty)
         const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('Nothing here yet.'))),
       for (final o in list) OrderCard(order: o),
     ]);
@@ -122,16 +132,31 @@ class AllOrdersView extends StatelessWidget {
 }
 
 class MembersView extends StatelessWidget {
-  const MembersView({super.key});
+  const MembersView({super.key, required this.orders});
+  final List<Order> orders;
+
+  static String _money(num v) => v
+      .round()
+      .toString()
+      .replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
   @override
   Widget build(BuildContext context) {
-    const rows = [
-      ['Ahmed Mohamed', '3 orders', 'EGP 520'],
-      ['Sara Hassan', '2 orders', 'EGP 240'],
-      ['Mona Adel', '2 orders', 'EGP 190'],
-      ['Youssef Nabil', '1 orders', 'EGP 150'],
-    ];
+    // بنجمّع الأوردرات النشطة حسب العضو (userId)
+    final byUser = <String, List<Order>>{};
+    for (final o in orders) {
+      byUser.putIfAbsent(o.userId, () => []).add(o);
+    }
+    final rows = [
+      for (final os in byUser.values)
+        (
+          name: os.first.name,
+          count: os.length,
+          total: os.fold<double>(0, (s, o) => s + o.total),
+        ),
+    ]..sort((a, b) => b.total.compareTo(a.total));
+    final grand = orders.fold<double>(0, (s, o) => s + o.total);
+
     Widget stat(String l, String v) => Expanded(
           child: Panel(child: Column(children: [
             Text(l, style: const TextStyle(color: Colors.grey, fontSize: 12)),
@@ -140,17 +165,19 @@ class MembersView extends StatelessWidget {
         );
     return Column(children: [
       Row(children: [
-        stat('MEMBERS', '9'), const SizedBox(width: 8),
-        stat('ORDERS', '14'), const SizedBox(width: 8),
-        stat('TOTAL', '1,340'),
+        stat('MEMBERS', '${rows.length}'), const SizedBox(width: 8),
+        stat('ORDERS', '${orders.length}'), const SizedBox(width: 8),
+        stat('TOTAL', _money(grand)),
       ]),
+      if (rows.isEmpty)
+        const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('Nothing here yet.'))),
       for (final r in rows)
         Panel(child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r[0], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-            Text(r[1], style: const TextStyle(color: Colors.grey)),
+            Text(r.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Text('${r.count} ${r.count == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Colors.grey)),
           ]),
-          Text(r[2], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          Text('EGP ${_money(r.total)}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         ])),
     ]);
   }
@@ -172,16 +199,16 @@ class OrderCard extends StatelessWidget {
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('#${o.id}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text('#${o.shortId}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           tag(o.status.label, const Color(0xFFD8F5EC), const Color(0xFF1F8A73)),
         ]),
         Text(o.name, style: const TextStyle(color: Colors.grey)),
         const SizedBox(height: 6),
-        Text(o.items),
+        Text(o.itemsText),
         const SizedBox(height: 6),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text(o.ago, style: const TextStyle(color: Colors.grey)),
-          Text('EGP ${o.total}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text('EGP ${o.total.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         ]),
         const SizedBox(height: 10),
         bigButton(label, () {
@@ -189,7 +216,9 @@ class OrderCard extends StatelessWidget {
             case OrderStatus.newOrder:
               Navigator.push(context, MaterialPageRoute(builder: (_) => ReviewScreen(order: o)));
             case OrderStatus.preparing:
-              context.read<GymCubit>().markReady(o.id);
+              context.read<GymCubit>().markReady(o.id).catchError((_) {
+                snack(context, 'Could not update the order, try again');
+              });
             case OrderStatus.ready:
               Navigator.push(context, MaterialPageRoute(builder: (_) => PickupScreen(order: o)));
           }
@@ -209,6 +238,9 @@ class ReviewScreen extends StatefulWidget {
 
 class _ReviewScreenState extends State<ReviewScreen> {
   int prep = 8; // local UI state (only this screen cares about it)
+  // Stock check بيتجاب مرة واحدة من Firestore لما الشاشة تفتح
+  late final Future<List<Map<String, dynamic>>> _stock =
+      context.read<GymCubit>().stockCheck(widget.order.id);
 
   @override
   Widget build(BuildContext context) {
@@ -226,33 +258,49 @@ class _ReviewScreenState extends State<ReviewScreen> {
               onPressed: () => Navigator.pop(context),
               icon: const Icon(Icons.chevron_left, color: ink),
             ),
-            Expanded(child: Center(child: Text('Order #${o.id}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: ink)))),
+            Expanded(child: Center(child: Text('Order #${o.shortId}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: ink)))),
             tag('new', const Color(0xFFFFE3DF), const Color(0xFFC2453A)),
           ]),
         ),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(o.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
           const SizedBox(height: 4),
-          const Text('Member ID 20206', style: TextStyle(color: Colors.grey)),
+          Text('Member ID ${o.userId}', style: const TextStyle(color: Colors.grey)),
           const SizedBox(height: 10),
-          Text(o.items),
+          Text(o.itemsText),
           const SizedBox(height: 10),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             const Text('Total', style: TextStyle(color: Colors.grey)),
-            Text('EGP ${o.total}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
+            Text('EGP ${o.total.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
           ]),
         ])),
-        Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('Stock check', style: TextStyle(fontWeight: FontWeight.w800)),
-            tag('Enough', const Color(0xFFD8F5EC), const Color(0xFF1F8A73)),
-          ]),
-          const SizedBox(height: 6),
-          const Text(
-            'Whey protein 80 g of 9.2 kg\nMilk 300 ml of 18 L\nChicken breast 600 g of 1.1 kg\nRice 300 g of 9 kg',
-            style: TextStyle(color: Colors.grey, height: 1.7),
-          ),
-        ])),
+        Panel(child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _stock,
+          builder: (context, snap) {
+            final rows = snap.data;
+            final enough = rows != null && rows.every((r) => r['enough'] == true);
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Stock check', style: TextStyle(fontWeight: FontWeight.w800)),
+                if (rows == null)
+                  tag(snap.hasError ? 'Error' : 'Checking', const Color(0xFFEEEEEE), Colors.grey)
+                else if (enough)
+                  tag('Enough', const Color(0xFFD8F5EC), const Color(0xFF1F8A73))
+                else
+                  tag('Short', const Color(0xFFFFE3DF), const Color(0xFFC2453A)),
+              ]),
+              const SizedBox(height: 6),
+              Text(
+                rows == null
+                    ? (snap.hasError ? 'Could not check stock' : 'Checking stock…')
+                    : rows
+                        .map((r) => '${r['title']}: need ${r['needed']} · in stock ${r['available']}')
+                        .join('\n'),
+                style: const TextStyle(color: Colors.grey, height: 1.7),
+              ),
+            ]);
+          },
+        )),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('Time to prepare', style: TextStyle(color: Colors.grey)),
           Stepper2(
@@ -263,23 +311,33 @@ class _ReviewScreenState extends State<ReviewScreen> {
         ])),
         Row(children: [
           Expanded(flex: 3, child: bigButton('Reject', () async {
-            final rejected = await showModalBottomSheet<bool>(
+            final reason = await showModalBottomSheet<String>(
               context: context,
               isScrollControlled: true,
               useRootNavigator: true,
               builder: (_) => RejectSheet(order: o),
             );
-            if (rejected == true && context.mounted) {
-              context.read<GymCubit>().removeOrder(o.id);
-              Navigator.pop(context);
-              snack(context, '#${o.id} rejected · member notified');
+            if (reason != null && context.mounted) {
+              try {
+                await context.read<GymCubit>().rejectOrder(o.id, reason);
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                snack(context, '#${o.shortId} rejected');
+              } catch (_) {
+                snack(context, 'Could not reject the order, try again');
+              }
             }
           }, c: ink)),
           const SizedBox(width: 10),
-          Expanded(flex: 8, child: bigButton('Accept & preset', () {
-            context.read<GymCubit>().setStatus(o.id, OrderStatus.preparing);
-            Navigator.pop(context);
-            snack(context, 'Accepted · $prep min');
+          Expanded(flex: 8, child: bigButton('Accept & preset', () async {
+            try {
+              await context.read<GymCubit>().acceptOrder(o.id, prep);
+              if (!context.mounted) return;
+              Navigator.pop(context);
+              snack(context, 'Accepted · $prep min');
+            } catch (_) {
+              snack(context, 'Could not accept: check the stock');
+            }
           })),
         ]),
       ]),
@@ -298,6 +356,7 @@ class RejectSheet extends StatefulWidget {
 
 class _RejectSheetState extends State<RejectSheet> {
   int sel = 0;
+  final _note = TextEditingController();
   static const reasons = [
     ['Item unavailable all day', 'The item is hidden from the menu until tomorrow.'],
     ['Not enough stock for this order', 'The raw materials can’t cover the quantity.'],
@@ -305,10 +364,22 @@ class _RejectSheetState extends State<RejectSheet> {
   ];
 
   @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  String get _result {
+    final label = reasons[sel][0];
+    final note = _note.text.trim();
+    return (sel == 2 && note.isNotEmpty) ? '$label: $note' : label;
+  }
+
+  @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Why are you rejecting #${widget.order.id}?', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          Text('Why are you rejecting #${widget.order.shortId}?', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (var i = 0; i < reasons.length; i++)
             GestureDetector(
@@ -328,11 +399,23 @@ class _RejectSheetState extends State<RejectSheet> {
                 ]),
               ),
             ),
+          if (sel == 2)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
+              child: TextField(
+                controller: _note,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  hintText: 'Short note for the member',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(flex: 4, child: OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel'))),
+            Expanded(flex: 4, child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))),
             const SizedBox(width: 10),
-            Expanded(flex: 7, child: bigButton('Reject order', () => Navigator.pop(context, true), c: Colors.red)),
+            Expanded(flex: 7, child: bigButton('Reject order', () => Navigator.pop(context, _result), c: Colors.red)),
           ]),
         ]),
       );
@@ -354,11 +437,11 @@ class _PickupScreenState extends State<PickupScreen> {
   Widget build(BuildContext context) {
     final o = widget.order;
     return Scaffold(
-      appBar: AppBar(title: Text('Order #${o.id}')),
+      appBar: AppBar(title: Text('Order #${o.shortId}')),
       body: ListView(padding: const EdgeInsets.all(14), children: [
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(o.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-          Text('${o.items} · EGP ${o.total}'),
+          Text('${o.itemsText} · EGP ${o.total.toStringAsFixed(0)}'),
         ])),
         const Padding(
           padding: EdgeInsets.all(4),
@@ -380,10 +463,15 @@ class _PickupScreenState extends State<PickupScreen> {
         )),
         const Panel(child: Text('The order closes as Picked up only after both confirmations.', style: TextStyle(color: Colors.grey))),
         bigButton('Confirm handover', handed
-            ? () {
-                context.read<GymCubit>().removeOrder(o.id);
-                Navigator.pop(context);
-                snack(context, 'Picked up');
+            ? () async {
+                try {
+                  await context.read<GymCubit>().confirmHandover(o.id);
+                  if (!context.mounted) return;
+                  Navigator.pop(context);
+                  snack(context, 'Picked up');
+                } catch (_) {
+                  snack(context, 'Could not confirm handover, try again');
+                }
               }
             : null),
       ]),
