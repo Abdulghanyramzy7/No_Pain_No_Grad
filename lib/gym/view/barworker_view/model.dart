@@ -87,9 +87,13 @@ class Order {
 }
 
 class Product {
-  const Product(this.name, this.sub, this.price);
-  final String name, sub;
-  final int price;
-
-  Product copyWith({int? price}) => Product(name, sub, price ?? this.price);
+  const Product({
+    required this.id,
+    required this.name,
+    required this.price,
+    required this.stock,
+  });
+  final String id, name;
+  final double price;
+  final int stock;
 }

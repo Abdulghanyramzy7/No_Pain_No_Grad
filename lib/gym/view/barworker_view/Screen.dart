@@ -357,11 +357,17 @@ class RejectSheet extends StatefulWidget {
 class _RejectSheetState extends State<RejectSheet> {
   int sel = 0;
   final _note = TextEditingController();
-  static const reasons = [
-    ['Item unavailable all day', 'The item is hidden from the menu until tomorrow.'],
-    ['Not enough stock for this order', 'The raw materials can’t cover the quantity.'],
-    ['Other reason', 'Write a short note for the member.'],
-  ];
+
+  List<List<String>> get reasons {
+    final first = widget.order.items.isNotEmpty
+        ? widget.order.items.first.title
+        : 'The item';
+    return [
+      ['Item unavailable all day', '$first is out of stock and hidden from the menu until tomorrow.'],
+      ['Not enough stock for this order', 'The raw materials can’t cover the quantity.'],
+      ['Other reason', 'Write a short note for the member.'],
+    ];
+  }
 
   @override
   void dispose() {
@@ -437,11 +443,40 @@ class _PickupScreenState extends State<PickupScreen> {
   Widget build(BuildContext context) {
     final o = widget.order;
     return Scaffold(
-      appBar: AppBar(title: Text('Order #${o.shortId}')),
       body: ListView(padding: const EdgeInsets.all(14), children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(children: [
+            IconButton(
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.chevron_left, color: ink),
+            ),
+            Expanded(child: Center(child: Text('Pickup #${o.shortId}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: ink)))),
+            tag('Ready', const Color(0xFFD8F5EC), const Color(0xFF1F8A73)),
+          ]),
+        ),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(o.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-          Text('${o.itemsText} · EGP ${o.total.toStringAsFixed(0)}'),
+          Text(o.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
+          const SizedBox(height: 4),
+          Text('Member ID ${o.userId}', style: const TextStyle(color: Colors.grey)),
+          const SizedBox(height: 10),
+          for (final i in o.items)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Expanded(child: Text('${i.title} ×${i.quantity}')),
+                Text('EGP ${(i.price * i.quantity).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          const Divider(height: 20),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            const Text('Total', style: TextStyle(color: Colors.grey)),
+            Text('EGP ${o.total.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+          ]),
         ])),
         const Padding(
           padding: EdgeInsets.all(4),
@@ -462,18 +497,32 @@ class _PickupScreenState extends State<PickupScreen> {
           onChanged: null,
         )),
         const Panel(child: Text('The order closes as Picked up only after both confirmations.', style: TextStyle(color: Colors.grey))),
-        bigButton('Confirm handover', handed
-            ? () async {
-                try {
-                  await context.read<GymCubit>().confirmHandover(o.id);
-                  if (!context.mounted) return;
-                  Navigator.pop(context);
-                  snack(context, 'Picked up');
-                } catch (_) {
-                  snack(context, 'Could not confirm handover, try again');
-                }
-              }
-            : null),
+        SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: coral,
+              disabledBackgroundColor: coral,
+              foregroundColor: Colors.white,
+              disabledForegroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: handed
+                ? () async {
+                    try {
+                      await context.read<GymCubit>().confirmHandover(o.id);
+                      if (!context.mounted) return;
+                      Navigator.pop(context);
+                      snack(context, 'Picked up');
+                    } catch (_) {
+                      snack(context, 'Could not confirm handover, try again');
+                    }
+                  }
+                : null,
+            child: const Text('Confirm handover', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          ),
+        ),
       ]),
     );
   }
@@ -483,31 +532,55 @@ class _PickupScreenState extends State<PickupScreen> {
 
 class StockScreen extends StatelessWidget {
   const StockScreen({super.key});
-  static const items = [
-    ['Whey protein', '9.2 kg', .8, 'Low'], ['Milk', '18 L', .7, 'OK'], ['Bananas', '34 pcs', .55, 'OK'],
-    ['Oats', '3.1 kg', .3, 'OK'], ['Chicken breast', '1.1 kg', .12, 'Out soon'], ['Rice', '9 kg', .6, 'OK'],
-    ['Peanut butter', '1.2 kg', .25, 'Low'], ['Protein bars', '0', 0.0, 'Out'],
-  ];
+
+  // الحدود دي مني: 0 = Out، و5 أو أقل = Low. عدّليها لو عندكم حد تاني.
+  static (String, Color, Color) _status(int stock) {
+    if (stock <= 0) return ('Out', const Color(0xFFFFE3DF), const Color(0xFFC2453A));
+    if (stock <= 5) return ('Low', const Color(0xFFFFF3D6), const Color(0xFF9A6B00));
+    return ('OK', const Color(0xFFD8F5EC), const Color(0xFF1F8A73));
+  }
 
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(14), children: [
-        title('Stock'),
-        for (final r in items)
-          Panel(child: Column(children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(r[0] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
-              Text('${r[1]}  ·  ${r[3]}', style: const TextStyle(color: Colors.grey)),
+  Widget build(BuildContext context) => BlocBuilder<GymCubit, GymState>(
+        builder: (context, s) {
+          final items = s.products;
+          final maxStock = items.fold<int>(1, (m, p) => p.stock > m ? p.stock : m);
+          final low = items.where((p) => p.stock > 0 && p.stock <= 5).length;
+          final out = items.where((p) => p.stock <= 0).length;
+          return ListView(padding: const EdgeInsets.all(14), children: [
+            Row(children: [
+              Expanded(child: title('Stock')),
+              if (low > 0) tag('$low low', const Color(0xFFFFF3D6), const Color(0xFF9A6B00)),
+              const SizedBox(width: 6),
+              if (out > 0) tag('$out out', const Color(0xFFFFE3DF), const Color(0xFFC2453A)),
             ]),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: r[2] as double,
-              minHeight: 6,
-              backgroundColor: mint,
-              color: r[3] == 'OK' ? teal : coral,
-            ),
-          ])),
-        const Panel(child: Text('Stock is deducted automatically when you accept an order.', style: TextStyle(color: Colors.grey))),
-      ]);
+            if (items.isEmpty)
+              const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('Nothing here yet.'))),
+            for (final p in items)
+              Panel(child: Column(children: [
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Row(children: [
+                    Text('${p.stock} pcs', style: const TextStyle(color: Colors.grey)),
+                    const SizedBox(width: 6),
+                    Builder(builder: (_) {
+                      final (label, bg, fg) = _status(p.stock);
+                      return tag(label, bg, fg);
+                    }),
+                  ]),
+                ]),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: p.stock / maxStock,
+                  minHeight: 6,
+                  backgroundColor: mint,
+                  color: p.stock > 5 ? teal : coral,
+                ),
+              ])),
+            const Panel(child: Text('Stock is deducted automatically when you accept an order.', style: TextStyle(color: Colors.grey))),
+          ]);
+        },
+      );
 }
 
 
@@ -518,16 +591,20 @@ class PricesScreen extends StatelessWidget {
   Widget build(BuildContext context) => BlocBuilder<GymCubit, GymState>(
         builder: (context, s) => ListView(padding: const EdgeInsets.all(14), children: [
           title('Prices'),
+          if (s.products.isEmpty)
+            const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('Nothing here yet.'))),
           for (final p in s.products)
             Panel(child: ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(p.sub),
-              trailing: Text('EGP ${p.price}  ✎', style: const TextStyle(fontWeight: FontWeight.w800)),
+              trailing: Text('EGP ${p.price.round()}  ✎', style: const TextStyle(fontWeight: FontWeight.w800)),
               onTap: () => showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
-                builder: (_) => PriceSheet(product: p),
+                builder: (_) => BlocProvider.value(
+                  value: context.read<GymCubit>(),
+                  child: PriceSheet(product: p),
+                ),
               ),
             )),
         ]),
@@ -542,7 +619,7 @@ class PriceSheet extends StatefulWidget {
 }
 
 class _PriceSheetState extends State<PriceSheet> {
-  late int v = widget.product.price; // draft value, local until "Save"
+  late int v = widget.product.price.round(); // draft value, local until "Save"
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -564,9 +641,15 @@ class _PriceSheetState extends State<PriceSheet> {
           Row(children: [
             Expanded(flex: 4, child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))),
             const SizedBox(width: 10),
-            Expanded(flex: 7, child: bigButton('Save price', () {
-              context.read<GymCubit>().setPrice(widget.product.name, v);
-              Navigator.pop(context);
+            Expanded(flex: 7, child: bigButton('Save price', () async {
+              try {
+                await context.read<GymCubit>().setPrice(widget.product, v.toDouble());
+                if (!context.mounted) return;
+                snack(context, 'Price saved');
+                Navigator.pop(context);
+              } catch (_) {
+                snack(context, 'Could not save the price, try again');
+              }
             })),
           ]),
         ]),
@@ -574,9 +657,18 @@ class _PriceSheetState extends State<PriceSheet> {
 }
 
 
-class CrowdScreen extends StatelessWidget {
+class CrowdScreen extends StatefulWidget {
   const CrowdScreen({super.key});
-  static const hours = [8, 12, 18, 30, 45, 40, 35, 38, 52, 70, 90, 77, 60];
+  @override
+  State<CrowdScreen> createState() => _CrowdScreenState();
+}
+
+class _CrowdScreenState extends State<CrowdScreen> {
+  static const firstHour = 8, lastHour = 20; // من 8 الصبح لـ 8 بالليل
+  late Future<Map<int, int>> _hourly = context.read<GymCubit>().hourlyToday();
+
+  static String _hour12(int h) => '${h % 12 == 0 ? 12 : h % 12}';
+  static String _ampm(int h) => h >= 12 ? 'PM' : 'AM';
 
   Widget _stat(String l, String v) => Expanded(
         child: Panel(child: Column(children: [
@@ -586,40 +678,81 @@ class CrowdScreen extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(14), children: [
-        title('Gym crowd'),
-        Panel(child: Center(child: SizedBox(
-          width: 160, height: 160,
-          child: Stack(alignment: Alignment.center, children: [
-            const SizedBox(
-              width: 160, height: 160,
-              child: CircularProgressIndicator(value: .77, strokeWidth: 14, color: coral, backgroundColor: mint),
-            ),
-            const Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('77%', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: coral)),
-              Text('Crowded', style: TextStyle(color: Colors.grey)),
-            ]),
-          ]),
-        ))),
-        Row(children: [
-          _stat('INSIDE', '77'), const SizedBox(width: 8),
-          _stat('PAID', '23'), const SizedBox(width: 8),
-          _stat('CAPACITY', '100'),
-        ]),
-        Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Today by hour', style: TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 12),
-          SizedBox(height: 110, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (var i = 0; i < hours.length; i++)
-              Expanded(child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                height: hours[i].toDouble(),
-                decoration: BoxDecoration(
-                  color: i == 10 ? coral : const Color(0xFFBFE7DC),
-                  borderRadius: BorderRadius.circular(3),
-                ),
+  Widget build(BuildContext context) => BlocBuilder<GymCubit, GymState>(
+        builder: (context, s) {
+          final ratio = s.capacity == 0 ? 0.0 : (s.inside / s.capacity).clamp(0.0, 1.0);
+          final label = ratio >= .75 ? 'Crowded' : ratio >= .4 ? 'Moderate' : 'Light';
+          return RefreshIndicator(
+            onRefresh: () async {
+              setState(() => _hourly = context.read<GymCubit>().hourlyToday());
+              await _hourly.catchError((_) => <int, int>{});
+            },
+            child: ListView(padding: const EdgeInsets.all(14), children: [
+              title('Gym crowd'),
+              Panel(child: Center(child: SizedBox(
+                width: 160, height: 160,
+                child: Stack(alignment: Alignment.center, children: [
+                  SizedBox(
+                    width: 160, height: 160,
+                    child: CircularProgressIndicator(value: ratio, strokeWidth: 14, color: coral, backgroundColor: mint),
+                  ),
+                  Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text('${(ratio * 100).round()}%', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: coral)),
+                    Text(label, style: const TextStyle(color: Colors.grey)),
+                  ]),
+                ]),
+              ))),
+              Row(children: [
+                _stat('INSIDE', '${s.inside}'), const SizedBox(width: 8),
+                _stat('PAID', '—'), const SizedBox(width: 8),
+                _stat('CAPACITY', '${s.capacity}'),
+              ]),
+              Panel(child: FutureBuilder<Map<int, int>>(
+                future: _hourly,
+                builder: (context, snap) {
+                  final data = snap.data;
+                  final hours = [for (var h = firstHour; h <= lastHour; h++) h];
+                  final counts = [for (final h in hours) data?[h] ?? 0];
+                  final maxC = counts.fold<int>(0, (m, c) => c > m ? c : m);
+                  final peakIdx = maxC == 0 ? -1 : counts.indexOf(maxC);
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      const Text('Today by hour', style: TextStyle(fontWeight: FontWeight.w800)),
+                      if (peakIdx >= 0)
+                        tag(
+                          'Peak ${_hour12(hours[peakIdx])}–${_hour12(hours[peakIdx] + 1)} ${_ampm(hours[peakIdx])}',
+                          const Color(0xFFFFE3DF),
+                          const Color(0xFFC2453A),
+                        ),
+                    ]),
+                    const SizedBox(height: 12),
+                    if (snap.hasError)
+                      const Text('Could not load the hourly chart', style: TextStyle(color: Colors.grey))
+                    else if (data == null)
+                      const SizedBox(height: 110, child: Center(child: CircularProgressIndicator()))
+                    else ...[
+                      SizedBox(height: 110, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        for (var i = 0; i < hours.length; i++)
+                          Expanded(child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            height: maxC == 0 ? 4.0 : (counts[i] / maxC * 100).clamp(4.0, 100.0).toDouble(),
+                            decoration: BoxDecoration(
+                              color: i == peakIdx ? coral : const Color(0xFFBFE7DC),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          )),
+                      ])),
+                      if (maxC == 0)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text('No visits recorded today yet.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                        ),
+                    ],
+                  ]);
+                },
               )),
-          ])),
-        ])),
-      ]);
+            ]),
+          );
+        },
+      );
 }
