@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/overview/view/overview_page.dart';
+import 'package:no_pain_no_grad/gym/view/barworker_view/Screen.dart';
+import 'package:no_pain_no_grad/gym/view/barworker_view/cubit/cubit.dart';
 import 'package:no_pain_no_grad/gym/view/coach_view/screens/4d/coach_bar_screen.dart';
 import 'package:no_pain_no_grad/gym/view/coach_view/screens/4d/coach_order_tracking_screen.dart';
 import 'package:no_pain_no_grad/gym/view/coach_view/screens/4d/coach_train_screen.dart';
@@ -49,12 +51,14 @@ void main() {
     expect(initialHomeForRole(null), isA<LoginPage>());
     expect(initialHomeForRole('coach'), isA<Screen4D>());
     expect(initialHomeForRole('client'), isA<CustomerHome>());
-    expect(initialHomeForRole('barWorker'), isA<CustomerHome>());
+    expect(initialHomeForRole('barWorker'), isA<BlocProvider<GymCubit>>());
     expect(initialHomeForRole('admin'), isA<AdminOverviewPage>());
 
     expect(loginDestinationForRole('coach'), isA<Screen4D>());
     expect(loginDestinationForRole('client'), isA<CustomerHome>());
-    expect(loginDestinationForRole('barWorker'), isA<CustomerHome>());
+    final barWorkerDestination =
+        loginDestinationForRole('barWorker') as BlocProvider<GymCubit>;
+    expect(barWorkerDestination.child, isA<Shell>());
     expect(loginDestinationForRole('admin'), isA<AdminOverviewPage>());
     expect(loginDestinationForRole('unknown'), isNull);
   });

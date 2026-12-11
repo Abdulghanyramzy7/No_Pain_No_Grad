@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/state/coach_bar_availability.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/coach/view/trainers_list_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/bar_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/cart_page.dart';
@@ -16,45 +19,78 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-
-Map<String, dynamic> user = {};
+  Map<String, dynamic> user = {};
+  StreamSubscription<bool>? _barServiceSub;
 
   @override
   void initState() {
     super.initState();
     _loadUser();
+    _watchBarStatus();
   }
 
- int ordersCount = 0;
+  int ordersCount = 0;
   bool barActive = true;
 
   Future<void> _loadUser() async {
     final data = await FirestoreService().getUserById(AuthHiveHelper.memberId);
     final orders =
         await FirestoreService().getOrdersCount(AuthHiveHelper.memberId);
-    final active = await FirestoreService().getBarService();
     if (data != null && mounted) {
       setState(() {
         user = data;
         ordersCount = orders;
-        if (active != null) barActive = active;
       });
     }
   }
+
+  void _watchBarStatus() {
+    _barServiceSub = coachBarAvailabilityStream().listen(
+      (active) {
+        if (!mounted) return;
+        setState(() => barActive = active);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        setState(() => barActive = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to verify bar availability: $error')),
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _barServiceSub?.cancel();
+    super.dispose();
+  }
+
   late int _currentIndex;
   @override
   Widget build(BuildContext context) {
     var index = 3; // الـ index يبدأ بـ 3 لأننا واقفين على صفحة الـ Coach
     _currentIndex = index;
 
-final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
+    final info =
+        user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
     final daysLeft = info?.daysLeft ?? 0;
     final progress = (info == null || info.totalDays == 0)
         ? 0.0
         : (daysLeft / info.totalDays).clamp(0.0, 1.0);
     const monthNames = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
     ];
     final renewText = info == null
         ? 'Renewal date not available'
@@ -175,7 +211,7 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
                             color: const Color(0xFFD3F2EC),
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          child:Text(
+                          child: Text(
                             (user['status'] ?? 'active').toString(),
                             style: const TextStyle(
                               color: Color(0xFF2C8C77),
@@ -216,7 +252,7 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
                         child: LinearProgressIndicator(
-                         value: progress,
+                          value: progress,
                           minHeight: 8,
                           backgroundColor: Colors.grey.shade200,
                           valueColor: const AlwaysStoppedAnimation<Color>(
@@ -249,18 +285,18 @@ final info = user.isEmpty ? null : FirestoreService().subscriptionInfo(user);
                 // 4. Quick Stats Cards (Visits, Workouts, Orders)
                 Row(
                   children: [
-                   _buildStatCard((user['daysUsed'] ?? 0).toString(), 'Visits'),
+                    _buildStatCard(
+                        (user['daysUsed'] ?? 0).toString(), 'Visits'),
                     const SizedBox(width: 10),
                     _buildStatCard('28', 'Workouts'),
-                   if (barActive) ...[
+                    if (barActive) ...[
                       const SizedBox(width: 10),
                       _buildStatCard(ordersCount.toString(), 'Orders'),
                     ],
-                   
                   ],
                 ),
                 const SizedBox(height: 30),
-Row(
+                Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
@@ -289,12 +325,15 @@ Row(
                 Row(
                   children: [
                     Expanded(
-                      child: _buildMeasurementCard('Weight', _fmt(user['weight'], 'kg')),
-
+                      child: _buildMeasurementCard(
+                          'Weight', _fmt(user['weight'], 'kg')),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _buildMeasurementCard('Height', _fmt(user['height'], 'cm')),// استبدال الـ Bench PR بالـ Height
+                      child: _buildMeasurementCard(
+                          'Height',
+                          _fmt(user['height'],
+                              'cm')), // استبدال الـ Bench PR بالـ Height
                     ),
                   ],
                 ),
@@ -369,7 +408,6 @@ Row(
             ),
           ],
         ),
-        
         child: BottomNavigationBar(
           currentIndex: barActive ? 4 : 3,
           backgroundColor: Colors.white,
@@ -414,11 +452,11 @@ Row(
             ),
           ],
         ),
-        
       ),
     );
   }
-Future<void> _editMeasurements() async {
+
+  Future<void> _editMeasurements() async {
     final weightController = TextEditingController(
       text: (user['weight'] ?? '').toString(),
     );
@@ -479,7 +517,7 @@ Future<void> _editMeasurements() async {
     );
   }
 
-String _fmt(dynamic v, String unit) {
+  String _fmt(dynamic v, String unit) {
     if (v is! num) return '-';
     final s = v % 1 == 0 ? v.toInt().toString() : v.toString();
     return '$s $unit';

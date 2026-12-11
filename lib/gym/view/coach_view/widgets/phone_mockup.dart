@@ -160,15 +160,16 @@ class PhoneMockup extends StatelessWidget {
                       activeRoute,
                     ),
                   ),
-                  Expanded(
-                    child: _nav(
-                      context,
-                      Icons.local_cafe,
-                      'Bar',
-                      '/coach-bar',
-                      activeRoute,
+                  if (barActive)
+                    Expanded(
+                      child: _nav(
+                        context,
+                        Icons.local_cafe,
+                        'Bar',
+                        '/coach-bar',
+                        activeRoute,
+                      ),
                     ),
-                  ),
                   Expanded(
                     child: _nav(
                       context,
@@ -244,16 +245,18 @@ class PhoneMockup extends StatelessWidget {
     bool isMember,
     String activeRoute,
   ) {
-    if (isMember) return _navigationBar(context, true, activeRoute);
     return StreamBuilder<bool>(
       stream: coachBarAvailabilityStream(),
       initialData: true,
-      builder: (context, snapshot) => _navigationBar(
-        context,
-        false,
-        activeRoute,
-        barActive: snapshot.data ?? true,
-      ),
+      builder: (context, snapshot) {
+        final barActive = !snapshot.hasError && (snapshot.data ?? true);
+        return _navigationBar(
+          context,
+          isMember,
+          activeRoute,
+          barActive: barActive,
+        );
+      },
     );
   }
 

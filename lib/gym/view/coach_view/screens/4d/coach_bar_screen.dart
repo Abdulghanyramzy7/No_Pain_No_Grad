@@ -67,7 +67,8 @@ class _CoachBarScreenState extends State<CoachBarScreen> {
         stream: coachBarAvailabilityStream(),
         initialData: true,
         builder: (context, serviceSnapshot) {
-          final isActive = serviceSnapshot.data ?? true;
+          final isActive =
+              !serviceSnapshot.hasError && (serviceSnapshot.data ?? true);
           if (!isActive) {
             return PhoneMockup(
               screenId: 'coach-bar',
@@ -101,7 +102,9 @@ class _CoachBarScreenState extends State<CoachBarScreen> {
                     title: 'Gym bar',
                     large: widget.large,
                     topBar: _buildPinnedHeader(categories, selectedCategory),
-                    bottomBar: _buildFixedBasket(products, isActive, cartState),
+                    bottomBar: cartState.itemCount > 0
+                        ? _buildFixedBasket(products, isActive, cartState)
+                        : null,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

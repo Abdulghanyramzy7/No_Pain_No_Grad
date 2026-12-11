@@ -1,5 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/state/coach_bar_availability.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/coach/view/trainers_list_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/bar_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
@@ -22,18 +24,34 @@ class CustomerBottomNavBar extends StatefulWidget {
 
 class _CustomerBottomNavBarState extends State<CustomerBottomNavBar> {
   bool barActive = true;
+  StreamSubscription<bool>? _barServiceSub;
 
   @override
   void initState() {
     super.initState();
-    _loadBarStatus();
+    _watchBarStatus();
   }
 
-  Future<void> _loadBarStatus() async {
-    final active = await FirestoreService().getBarService();
-    if (mounted && active != null) {
-      setState(() => barActive = active);
-    }
+  void _watchBarStatus() {
+    _barServiceSub = coachBarAvailabilityStream().listen(
+      (active) {
+        if (!mounted) return;
+        setState(() => barActive = active);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        setState(() => barActive = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to verify bar availability: $error')),
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _barServiceSub?.cancel();
+    super.dispose();
   }
 
   int get _coachIndex => barActive ? 3 : 2;

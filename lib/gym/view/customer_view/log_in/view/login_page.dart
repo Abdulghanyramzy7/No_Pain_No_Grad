@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
-import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/overview/view/overview_page.dart';
+import 'package:no_pain_no_grad/gym/view/barworker_view/Screen.dart';
+import 'package:no_pain_no_grad/gym/view/barworker_view/cubit/cubit.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/state/coach_bar_availability.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/log_in/cubit/cubit/auth_cubit.dart';
 import 'package:no_pain_no_grad/gym/view/coach_view/screens/4d/screen_4d.dart';
@@ -12,9 +16,13 @@ typedef LoginDestinationBuilder = Widget? Function(String role);
 Widget? loginDestinationForRole(String role) {
   if (role == 'admin') return const AdminOverviewPage();
   if (role == 'coach') return const Screen4D(large: true);
-  if (role == 'client' || role == 'barWorker') {
-    return const CustomerHome();
+  if (role == 'barWorker') {
+    return BlocProvider<GymCubit>(
+      create: (_) => GymCubit(),
+      child: const Shell(),
+    );
   }
+  if (role == 'client') return const CustomerHome();
   return null;
 }
 
@@ -30,27 +38,38 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final TextEditingController _idController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  
+
   String _selectedRole = "user"; // "user" أو "admin"
   bool _hasNavigated = false;
 
   bool barActive = true;
+  StreamSubscription<bool>? _barServiceSub;
 
   @override
   void initState() {
     super.initState();
-    _loadBarStatus();
+    _watchBarStatus();
   }
 
-  Future<void> _loadBarStatus() async {
-    final active = await FirestoreService().getBarService();
-    if (mounted && active != null) {
-      setState(() => barActive = active);
-    }
+  void _watchBarStatus() {
+    _barServiceSub = coachBarAvailabilityStream().listen(
+      (active) {
+        if (!mounted) return;
+        setState(() => barActive = active);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        setState(() => barActive = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to verify bar availability: $error')),
+        );
+      },
+    );
   }
 
   @override
   void dispose() {
+    _barServiceSub?.cancel();
     _idController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -77,8 +96,7 @@ class _LoginPageState extends State<LoginPage> {
             context,
             MaterialPageRoute(builder: (_) => targetPage),
           );
-        }
-        else if (state is AuthErrorState) {
+        } else if (state is AuthErrorState) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.message),
@@ -101,7 +119,6 @@ class _LoginPageState extends State<LoginPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    
                     Container(
                       width: 96,
                       height: 96,
@@ -166,7 +183,7 @@ class _LoginPageState extends State<LoginPage> {
                           width: 1,
                         ),
                       ),
-                     child: Column(
+                      child: Column(
                         children: [
                           Row(
                             children: [
@@ -188,7 +205,7 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                           ),
                           const SizedBox(height: 6),
-                         Row(
+                          Row(
                             children: [
                               if (barActive) ...[
                                 Expanded(

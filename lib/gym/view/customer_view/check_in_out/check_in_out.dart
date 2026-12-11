@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
-import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/state/coach_bar_availability.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/check_in_out/cubit/check_in_out_cubit.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/home.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/profile.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/weights/weights.dart';
 
 class CheckInOutScreen extends StatelessWidget {
+  static final _barAvailabilityStream = coachBarAvailabilityStream();
+
   final int initialTab;
 
   const CheckInOutScreen({Key? key, this.initialTab = 0}) : super(key: key);
@@ -356,10 +358,11 @@ class CheckInOutScreen extends StatelessWidget {
             ),
 
             // شريط التنقل السفلي
-           bottomNavigationBar: FutureBuilder<bool?>(
-              future: FirestoreService().getBarService(),
+            bottomNavigationBar: StreamBuilder<bool>(
+              stream: _barAvailabilityStream,
+              initialData: true,
               builder: (context, snapshot) {
-                final barActive = snapshot.data ?? true;
+                final barActive = !snapshot.hasError && (snapshot.data ?? true);
                 return Container(
                   decoration: BoxDecoration(
                     color: Colors.white,

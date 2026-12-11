@@ -87,7 +87,7 @@ class _Screen4DState extends State<Screen4D> {
                       onTap: () =>
                           Navigator.of(context).pushNamed('/coach-train'),
                     ),
-                    if (barSnapshot.data ?? true)
+                    if (!barSnapshot.hasError && (barSnapshot.data ?? true))
                       CoachShortcutCard(
                         icon: Icons.local_cafe_outlined,
                         label: 'Bar',

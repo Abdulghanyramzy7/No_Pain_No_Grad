@@ -297,4 +297,180 @@ Future<void> createTermination({
               .toList(),
         );
   }
+
+  Stream<List<Map<String, dynamic>>> activeOrdersStream() {
+    return FirebaseFirestore.instance
+        .collection('orders')
+        .where('status', whereIn: ['placed', 'preparing', 'ready'])
+        .snapshots()
+        .map((snapshot) {
+          final orders = snapshot.docs
+              .map((document) => {...document.data(), 'id': document.id})
+              .toList();
+          orders.sort((a, b) {
+            final aCreated =
+                (a['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+            final bCreated =
+                (b['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+            return bCreated.compareTo(aCreated);
+          });
+          return orders;
+        });
+  }
+
+  String? _orderItemProductId(Map<String, dynamic> item) =>
+      (item['productId'] ?? item['id'])?.toString();
+
+  int _orderItemQuantity(Map<String, dynamic> item) {
+    final quantity = item['quantity'] ?? item['qty'] ?? 1;
+    if (quantity is! num) {
+      throw const FormatException('Order item quantity must be numeric.');
+    }
+    return quantity.toInt();
+  }
+
+  Future<List<Map<String, dynamic>>> stockCheckForOrder(String orderId) async {
+    final order = await FirebaseFirestore.instance
+        .collection('orders')
+        .doc(orderId)
+        .get();
+    if (!order.exists) {
+      throw StateError('Order $orderId was not found.');
+    }
+    final rawItems = order.data()?['items'];
+    if (rawItems is! List) return [];
+
+    final results = <Map<String, dynamic>>[];
+    for (final rawItem in rawItems) {
+      final item = Map<String, dynamic>.from(rawItem as Map);
+      final productId = _orderItemProductId(item);
+      if (productId == null) continue;
+
+      final product = await FirebaseFirestore.instance
+          .collection('products')
+          .doc(productId)
+          .get();
+      final data = product.data();
+      final available = ((data?['stockQuantity'] ?? 0) as num).toInt();
+      final needed = _orderItemQuantity(item);
+      results.add({
+        'title': data?['productTitle'] ?? productId,
+        'needed': needed,
+        'available': available,
+        'enough': available >= needed,
+      });
+    }
+    return results;
+  }
+
+  Future<void> acceptOrderAndDeductStock(
+    String orderId, {
+    int? prepMinutes,
+  }) async {
+    final db = FirebaseFirestore.instance;
+    final orderRef = db.collection('orders').doc(orderId);
+    await db.runTransaction((transaction) async {
+      final orderSnapshot = await transaction.get(orderRef);
+      final data = orderSnapshot.data();
+      if (data == null) throw StateError('Order $orderId was not found.');
+      if (data['status'] != 'placed') return;
+
+      final rawItems = data['items'];
+      if (rawItems is! List) {
+        throw StateError('Order $orderId has invalid items.');
+      }
+
+      final quantities = <String, int>{};
+      for (final rawItem in rawItems) {
+        final item = Map<String, dynamic>.from(rawItem as Map);
+        final productId = _orderItemProductId(item);
+        if (productId == null) continue;
+        quantities[productId] =
+            (quantities[productId] ?? 0) + _orderItemQuantity(item);
+      }
+
+      final productRefs = {
+        for (final productId in quantities.keys)
+          productId: db.collection('products').doc(productId),
+      };
+      final productSnapshots =
+          <String, DocumentSnapshot<Map<String, dynamic>>>{};
+      for (final entry in productRefs.entries) {
+        productSnapshots[entry.key] = await transaction.get(entry.value);
+      }
+
+      for (final entry in quantities.entries) {
+        final productData = productSnapshots[entry.key]?.data();
+        final stock = ((productData?['stockQuantity'] ?? 0) as num).toInt();
+        if (stock < entry.value) {
+          throw StateError('Not enough stock for product ${entry.key}.');
+        }
+      }
+
+      for (final entry in quantities.entries) {
+        final productData = productSnapshots[entry.key]?.data();
+        final stock = ((productData?['stockQuantity'] ?? 0) as num).toInt();
+        transaction.update(productRefs[entry.key]!, {
+          'stockQuantity': stock - entry.value,
+        });
+      }
+      transaction.update(orderRef, {
+        'status': 'preparing',
+        if (prepMinutes != null) 'prepMinutes': prepMinutes,
+      });
+    });
+  }
+
+  Future<void> rejectOrderWithReason(String orderId, String reason) {
+    return FirebaseFirestore.instance
+        .collection('orders')
+        .doc(orderId)
+        .update({'status': 'cancelled', 'cancelReason': reason});
+  }
+
+  Future<void> confirmHandoverByStaff(String orderId) {
+    return FirebaseFirestore.instance
+        .collection('orders')
+        .doc(orderId)
+        .update({'status': 'pickedUp', 'staffConfirmed': true});
+  }
+
+  Future<Map<int, int>> todayHourlyOccupancy() async {
+    final db = FirebaseFirestore.instance;
+    final now = DateTime.now();
+    final startOfDay = DateTime(now.year, now.month, now.day);
+    final users = await db
+        .collection('users')
+        .where(
+          'lastCheckIn',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+        )
+        .get();
+    final result = <int, int>{for (var hour = 0; hour < 24; hour++) hour: 0};
+
+    for (final user in users.docs) {
+      final visits = await user.reference
+          .collection('visits')
+          .where(
+            'checkIn',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+          )
+          .get();
+      for (final visit in visits.docs) {
+        final checkedInAt = (visit.data()['checkIn'] as Timestamp?)?.toDate();
+        if (checkedInAt == null) continue;
+        final checkedOutAt =
+            (visit.data()['checkOut'] as Timestamp?)?.toDate() ?? now;
+        for (var hour = 0; hour < 24; hour++) {
+          final hourStart = startOfDay.add(Duration(hours: hour));
+          final hourEnd = hourStart.add(const Duration(hours: 1));
+          if (checkedInAt.isBefore(hourEnd) &&
+              checkedOutAt.isAfter(hourStart)) {
+            result[hour] = result[hour]! + 1;
+          }
+        }
+      }
+    }
+    return result;
+  }
 }

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
 import 'package:no_pain_no_grad/gym/core/const/customer_bottom_nav.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/state/coach_bar_availability.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/cart_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/cubit/cubit/bar_cubit.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/hive_helper/bar_hive_helper.dart';
@@ -15,15 +18,41 @@ class BarPage extends StatefulWidget {
 
 class _BarPageState extends State<BarPage> {
   static const List<String> categories = ["Shakes", "Meals", "Supplements"];
+  bool _barActive = true;
+  StreamSubscription<bool>? _barServiceSub;
 
   @override
   void initState() {
     super.initState();
     context.read<BarCubit>().getBar();
+    _barServiceSub = coachBarAvailabilityStream().listen(
+      (active) {
+        if (mounted) setState(() => _barActive = active);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        setState(() => _barActive = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to verify bar availability: $error')),
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _barServiceSub?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_barActive) {
+      return const Scaffold(
+        body: Center(child: Text('The bar service is currently closed.')),
+      );
+    }
+
     final cubit = context.read<BarCubit>();
 
     return Scaffold(
@@ -206,8 +235,9 @@ class _BarPageState extends State<BarPage> {
                                   child: Image.network(
                                     product.productImage,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        const Icon(
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            const Icon(
                                       Icons.local_drink_rounded,
                                       color: Color(0xFFF4877B),
                                     ),
@@ -274,7 +304,8 @@ class _BarPageState extends State<BarPage> {
                                                     const Color(0xFF56C5B1),
                                                 behavior:
                                                     SnackBarBehavior.floating,
-                                                margin: const EdgeInsets.all(15),
+                                                margin:
+                                                    const EdgeInsets.all(15),
                                               ),
                                             );
                                         },
@@ -329,8 +360,7 @@ class _BarPageState extends State<BarPage> {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color:
-                                const Color(0xFFF4877B).withOpacity(0.3),
+                            color: const Color(0xFFF4877B).withOpacity(0.3),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:no_pain_no_grad/gym/core/services/firestore_service.dart';
 import 'package:no_pain_no_grad/gym/core/widgets/check_in_slider.dart';
+import 'package:no_pain_no_grad/gym/view/coach_view/state/coach_bar_availability.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/check_in_out/check_in_out.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/coach/view/trainers_list_page.dart';
 import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_view/bar_page.dart';
@@ -25,7 +26,8 @@ class _CustomerHomeState extends State<CustomerHome> {
   double crowdPercentage = 0;
   int insideCount = 0;
   StreamSubscription<int>? _insideSub;
- bool isCheckedIn = false;
+  StreamSubscription<bool>? _barServiceSub;
+  bool isCheckedIn = false;
   bool barActive = true;
 
   String userName = "";
@@ -34,7 +36,7 @@ class _CustomerHomeState extends State<CustomerHome> {
   void initState() {
     super.initState();
     _loadUser();
-    _loadBarStatus();
+    _watchBarStatus();
     _startInsideCount();
   }
 
@@ -45,11 +47,20 @@ class _CustomerHomeState extends State<CustomerHome> {
     }
   }
 
-  Future<void> _loadBarStatus() async {
-    final active = await FirestoreService().getBarService();
-    if (mounted && active != null) {
-      setState(() => barActive = active);
-    }
+  void _watchBarStatus() {
+    _barServiceSub = coachBarAvailabilityStream().listen(
+      (active) {
+        if (!mounted) return;
+        setState(() => barActive = active);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        setState(() => barActive = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to verify bar availability: $error')),
+        );
+      },
+    );
   }
 
   Future<void> _startInsideCount() async {
@@ -67,6 +78,7 @@ class _CustomerHomeState extends State<CustomerHome> {
   @override
   void dispose() {
     _insideSub?.cancel();
+    _barServiceSub?.cancel();
     super.dispose();
   }
 
@@ -395,26 +407,27 @@ class _CustomerHomeState extends State<CustomerHome> {
                               },
                             ),
                             if (barActive) ...[
-                        const Divider(height: 1, indent: 16, endIndent: 16),
-                        ListTile(
-                          title: const Text(
-                            'My orders',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF102A33),
-                            ),
-                          ),
-                          trailing: const Icon(Icons.chevron_right,
-                              color: Colors.grey),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => const UserCartPage()),
-                            );
-                          },
-                        ),
-                      ],
+                              const Divider(
+                                  height: 1, indent: 16, endIndent: 16),
+                              ListTile(
+                                title: const Text(
+                                  'My orders',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF102A33),
+                                  ),
+                                ),
+                                trailing: const Icon(Icons.chevron_right,
+                                    color: Colors.grey),
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (_) => const UserCartPage()),
+                                  );
+                                },
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -449,8 +462,7 @@ class _CustomerHomeState extends State<CustomerHome> {
           selectedLabelStyle:
               const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
           unselectedLabelStyle: const TextStyle(fontSize: 11),
-         
-         onTap: (index) {
+          onTap: (index) {
             final pages = <Widget>[
               const CustomerHome(),
               const WeightsScreen(),
@@ -483,7 +495,6 @@ class _CustomerHomeState extends State<CustomerHome> {
               label: 'Profile',
             ),
           ],
-         
         ),
       ),
     );

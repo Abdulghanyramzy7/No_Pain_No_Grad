@@ -39,7 +39,7 @@ class _CoachOrderTrackingScreenState extends State<CoachOrderTrackingScreen> {
         stream: coachBarAvailabilityStream(),
         initialData: true,
         builder: (context, barSnapshot) {
-          if (!(barSnapshot.data ?? true)) {
+          if (barSnapshot.hasError || !(barSnapshot.data ?? true)) {
             return PhoneMockup(
               screenId: 'coach-order',
               title: 'Order tracking',
