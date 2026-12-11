@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/services/firestore_service.dart';
 import '../../../customer_view/gym_bar/model/items_model.dart';
-import '../../../customer_view/log_in/auth_hive_helper.dart';
 import '../../app/app_theme.dart';
+import '../../state/coach_bar_availability.dart';
+import '../../state/coach_bar_cubit.dart';
 import '../../widgets/coaching_widgets.dart';
 import '../../widgets/phone_mockup.dart';
 
@@ -17,242 +19,305 @@ class CoachBarScreen extends StatefulWidget {
 }
 
 class _CoachBarScreenState extends State<CoachBarScreen> {
-  final _cart = <String, int>{};
-  String _category = '';
-  bool _placing = false;
-  String? _lastOrderId;
-  late final Future<bool?> _barServiceFuture;
+  late final CoachBarCubit _cartCubit;
   late final Stream<List<ProductModel>> _productsStream;
 
   @override
   void initState() {
     super.initState();
-    _barServiceFuture = FirestoreService().getBarService();
+    _cartCubit = CoachBarCubit();
     _productsStream = FirestoreService().productsStream();
   }
 
-  int get _cartCount => _cart.values.fold(0, (a, b) => a + b);
+  @override
+  void dispose() {
+    _cartCubit.close();
+    super.dispose();
+  }
 
-  double _cartTotal(List<ProductModel> products) {
+  double _cartTotal(
+    List<ProductModel> products,
+    Map<String, int> quantities,
+  ) {
     var total = 0.0;
     for (final product in products) {
-      total += product.price * (_cart[product.id] ?? 0);
+      total += product.price * (quantities[product.id] ?? 0);
     }
     return total;
   }
 
   Future<void> _placeOrder(List<ProductModel> products) async {
-    if (_placing || _cart.isEmpty) {
-      showAppNotice(context, 'Add a product to your basket first');
-      return;
-    }
-    setState(() => _placing = true);
-    final items = products
-        .where((product) => (_cart[product.id] ?? 0) > 0)
-        .map(
-          (product) => {
-            'productId': product.id,
-            'title': product.productTitle,
-            'price': product.price,
-            'quantity': _cart[product.id],
-          },
-        )
-        .toList();
     try {
-      final profile = await FirestoreService().getUserById(
-        AuthHiveHelper.memberId,
-      );
-      final name = (profile?['name'] ?? AuthHiveHelper.memberId).toString();
-      final orderId = await FirestoreService().createOrder(
-        userId: AuthHiveHelper.memberId,
-        userName: name,
-        items: items,
-        total: _cartTotal(products),
-      );
+      final orderId = await _cartCubit.placeOrder(products);
+      if (orderId == null) return;
       if (!mounted) return;
-      setState(() {
-        _cart.clear();
-        _lastOrderId = orderId;
-      });
       Navigator.of(context).pushNamed('/coach-order', arguments: orderId);
     } catch (error) {
       if (mounted) {
         showAppNotice(context, 'Unable to place the order: $error');
       }
-    } finally {
-      if (mounted) setState(() => _placing = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<bool?>(
-      future: _barServiceFuture,
-      builder: (context, serviceSnapshot) {
-        final isActive = serviceSnapshot.data == true;
-        return StreamBuilder<List<ProductModel>>(
-          stream: _productsStream,
-          builder: (context, snapshot) {
-            final products = snapshot.data ?? const [];
-            final categories = products.map((p) => p.category).toSet().toList();
-            if (_category.isEmpty && categories.isNotEmpty) {
-              _category = categories.first;
-            }
-            final visible =
-                products.where((p) => p.category == _category).toList();
+    return BlocProvider<CoachBarCubit>.value(
+      value: _cartCubit,
+      child: StreamBuilder<bool>(
+        stream: coachBarAvailabilityStream(),
+        initialData: true,
+        builder: (context, serviceSnapshot) {
+          final isActive = serviceSnapshot.data ?? true;
+          if (!isActive) {
             return PhoneMockup(
               screenId: 'coach-bar',
               title: 'Gym bar',
               large: widget.large,
-              child: Column(
+              child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ScreenHeading(
-                    'Gym bar',
-                    eyebrow: 'Coach · order for yourself',
-                    trailing: IconButton(
-                      tooltip: 'Track order',
-                      onPressed: _lastOrderId == null
-                          ? null
-                          : () => Navigator.of(context).pushNamed(
-                                '/coach-order',
-                                arguments: _lastOrderId,
-                              ),
-                      icon: const Icon(Icons.receipt_long_outlined),
-                    ),
-                  ),
-                  if (serviceSnapshot.hasError)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        'Unable to check Bar service availability.',
-                        style: TextStyle(color: AppTheme.mute, fontSize: 10),
-                      ),
-                    )
-                  else if (serviceSnapshot.connectionState ==
-                      ConnectionState.waiting)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 8),
-                      child: LinearProgressIndicator(),
-                    )
-                  else if (!isActive)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 8),
-                      child: StatusPill('BAR UNAVAILABLE'),
-                    ),
-                  if (snapshot.connectionState == ConnectionState.waiting)
-                    const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final category in categories) ...[
-                          ChoiceChip(
-                            label: Text(category),
-                            selected: _category == category,
-                            onSelected: (_) =>
-                                setState(() => _category = category),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  for (final product in visible)
-                    _ProductCard(
-                      product: product,
-                      quantity: _cart[product.id] ?? 0,
-                      onAdd: isActive
-                          ? () => setState(
-                                () => _cart[product.id] =
-                                    (_cart[product.id] ?? 0) + 1,
-                              )
-                          : null,
-                      onRemove: () => setState(() {
-                        final quantity = (_cart[product.id] ?? 0) - 1;
-                        if (quantity <= 0) {
-                          _cart.remove(product.id);
-                        } else {
-                          _cart[product.id] = quantity;
-                        }
-                      }),
-                    ),
-                  if (snapshot.hasError)
-                    const Text(
-                      'Unable to load bar products.',
-                      style: TextStyle(color: AppTheme.mute, fontSize: 11),
-                    ),
-                  if (_lastOrderId != null)
-                    StreamBuilder<Map<String, dynamic>?>(
-                      stream: FirestoreService().orderStream(_lastOrderId!),
-                      builder: (context, orderSnapshot) {
-                        final status =
-                            (orderSnapshot.data?['status'] ?? 'placed')
-                                .toString();
-                        return UiCard(
-                          padding: const EdgeInsets.all(11),
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.local_cafe_outlined,
-                                color: AppTheme.teal,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Order #${_lastOrderId!.substring(0, 6)} · $status',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () => Navigator.of(context)
-                                    .pushNamed(
-                                      '/coach-order',
-                                      arguments: _lastOrderId,
-                                    ),
-                                child: const Text('Track'),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  const SizedBox(height: 4),
-                  PrimaryButton(
-                    label: _placing
-                        ? 'Placing order...'
-                        : _cartCount == 0
-                            ? 'Your basket is empty'
-                            : '$_cartCount ${_cartCount == 1 ? 'item' : 'items'}  ·  Reserve · EGP ${_cartTotal(products).toStringAsFixed(2)}',
-                    icon: Icons.shopping_bag_outlined,
-                    onPressed: isActive && !_placing
-                        ? () => _placeOrder(products)
-                        : null,
-                  ),
-                  if (serviceSnapshot.data == null &&
-                      serviceSnapshot.connectionState !=
-                          ConnectionState.waiting &&
-                      !serviceSnapshot.hasError)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Bar service is not configured. Ordering is disabled.',
-                        style: TextStyle(color: AppTheme.mute, fontSize: 10),
-                      ),
-                    ),
+                  ScreenHeading('Gym bar', eyebrow: 'Coach'),
+                  UiCard(child: Text('Bar service is currently unavailable.')),
                 ],
               ),
             );
-          },
-        );
-      },
+          }
+          return StreamBuilder<List<ProductModel>>(
+            stream: _productsStream,
+            builder: (context, snapshot) {
+              final products = snapshot.data ?? const [];
+              final categories =
+                  products.map((p) => p.category).toSet().toList();
+              return BlocBuilder<CoachBarCubit, CoachBarCartState>(
+                builder: (context, cartState) {
+                  final selectedCategory = cartState.category.isEmpty
+                      ? (categories.isEmpty ? '' : categories.first)
+                      : cartState.category;
+                  final visible = products
+                      .where((p) => p.category == selectedCategory)
+                      .toList();
+                  return PhoneMockup(
+                    screenId: 'coach-bar',
+                    title: 'Gym bar',
+                    large: widget.large,
+                    topBar: _buildPinnedHeader(categories, selectedCategory),
+                    bottomBar: _buildFixedBasket(products, isActive, cartState),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (snapshot.connectionState == ConnectionState.waiting)
+                          const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+                        for (final product in visible)
+                          _ProductCard(
+                            product: product,
+                            quantity: cartState.quantities[product.id] ?? 0,
+                            onAdd: isActive
+                                ? () => _cartCubit.changeQuantity(product, 1)
+                                : null,
+                            onRemove: () =>
+                                _cartCubit.changeQuantity(product, -1),
+                          ),
+                        if (snapshot.hasError)
+                          const Text(
+                            'Unable to load bar products.',
+                            style:
+                                TextStyle(color: AppTheme.mute, fontSize: 11),
+                          ),
+                        if (cartState.lastOrderId != null)
+                          StreamBuilder<Map<String, dynamic>?>(
+                            stream: FirestoreService()
+                                .orderStream(cartState.lastOrderId!),
+                            builder: (context, orderSnapshot) {
+                              final status =
+                                  (orderSnapshot.data?['status'] ?? 'placed')
+                                      .toString();
+                              return UiCard(
+                                padding: const EdgeInsets.all(11),
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.local_cafe_outlined,
+                                      color: AppTheme.teal,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Order #${cartState.lastOrderId!.substring(0, 6)} · $status',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pushNamed(
+                                        '/coach-order',
+                                        arguments: cartState.lastOrderId,
+                                      ),
+                                      child: const Text('Track'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPinnedHeader(
+    List<String> categories,
+    String selectedCategory,
+  ) =>
+      Container(
+        color: const Color(0xFFCDF1EA),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ScreenHeading(
+              'Gym bar',
+              eyebrow: 'Coach ? order for yourself',
+              trailing: IconButton(
+                tooltip: 'Track your orders',
+                onPressed: () =>
+                    Navigator.of(context).pushNamed('/coach-order'),
+                icon: const Icon(Icons.receipt_long_outlined),
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final category in categories) ...[
+                    ChoiceChip(
+                      label: Text(category),
+                      selected: selectedCategory == category,
+                      onSelected: (_) => _cartCubit.selectCategory(category),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _buildFixedBasket(
+    List<ProductModel> products,
+    bool isActive,
+    CoachBarCartState cartState,
+  ) {
+    final selected = products
+        .where((product) => (cartState.quantities[product.id] ?? 0) > 0)
+        .toList();
+    return Material(
+      color: Colors.white,
+      elevation: 10,
+      child: Container(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppTheme.line)),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.shopping_basket_outlined,
+                    color: AppTheme.teal, size: 18),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'Basket · ${cartState.itemCount} ${cartState.itemCount == 1 ? 'item' : 'items'}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Text(
+                  'EGP ${_cartTotal(products, cartState.quantities).toStringAsFixed(2)}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+            if (selected.isNotEmpty)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 76),
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (final product in selected)
+                      SizedBox(
+                        height: 34,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(product.productTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11)),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              onPressed: () =>
+                                  _cartCubit.changeQuantity(product, -1),
+                              icon: const Icon(Icons.remove_circle_outline,
+                                  size: 17),
+                            ),
+                            Text('${cartState.quantities[product.id]}',
+                                style: const TextStyle(fontSize: 11)),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              onPressed: () =>
+                                  _cartCubit.changeQuantity(product, 1),
+                              icon: const Icon(Icons.add_circle_outline,
+                                  size: 17),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              )
+            else
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Your basket is empty',
+                      style: TextStyle(color: AppTheme.mute, fontSize: 11)),
+                ),
+              ),
+            PrimaryButton(
+              label: cartState.isPlacingOrder
+                  ? 'Placing order...'
+                  : 'Reserve · EGP ${_cartTotal(products, cartState.quantities).toStringAsFixed(2)}',
+              icon: Icons.shopping_bag_outlined,
+              onPressed: isActive &&
+                      !cartState.isPlacingOrder &&
+                      cartState.itemCount > 0
+                  ? () => _placeOrder(products)
+                  : null,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

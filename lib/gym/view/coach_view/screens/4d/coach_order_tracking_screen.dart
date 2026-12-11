@@ -1,99 +1,145 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/services/firestore_service.dart';
 import '../../../customer_view/log_in/auth_hive_helper.dart';
 import '../../app/app_theme.dart';
+import '../../state/coach_bar_availability.dart';
+import '../../state/coach_bar_cubit.dart';
 import '../../widgets/coaching_widgets.dart';
 import '../../widgets/phone_mockup.dart';
 
-class CoachOrderTrackingScreen extends StatelessWidget {
+class CoachOrderTrackingScreen extends StatefulWidget {
   const CoachOrderTrackingScreen({this.large = false, super.key});
 
   final bool large;
 
   @override
-  Widget build(BuildContext context) =>
-      StreamBuilder<List<Map<String, dynamic>>>(
-        stream: FirestoreService().ordersStreamForUser(AuthHiveHelper.memberId),
-        builder: (context, snapshot) {
-          final requestedId = ModalRoute.of(context)?.settings.arguments;
-          final orders = snapshot.data ?? const <Map<String, dynamic>>[];
-          final selected = requestedId is String
-              ? orders.where((order) => order['id'] == requestedId).firstOrNull
-              : null;
+  State<CoachOrderTrackingScreen> createState() =>
+      _CoachOrderTrackingScreenState();
+}
 
-          return PhoneMockup(
-            screenId: 'coach-order',
-            title: 'Order tracking',
-            large: large,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ScreenHeading(
-                  selected == null
-                      ? 'My orders'
-                      : 'Order #${(requestedId as String).substring(0, 6)}',
-                  eyebrow: 'Order tracking',
-                  trailing: selected == null
-                      ? null
-                      : StatusPill(
-                          _statusLabel(selected['status']),
-                          positive: selected['status'] == 'ready',
-                        ),
-                ),
-                if (snapshot.connectionState == ConnectionState.waiting)
-                  const Center(child: CircularProgressIndicator()),
-                if (snapshot.hasError)
-                  const UiCard(
-                    child: Text('Unable to load your orders. Please retry.'),
-                  ),
-                if (!snapshot.hasError &&
-                    snapshot.connectionState != ConnectionState.waiting &&
-                    orders.isEmpty)
-                  const UiCard(child: Text('You have no Bar orders yet.')),
-                if (requestedId is String &&
-                    snapshot.connectionState != ConnectionState.waiting &&
-                    !snapshot.hasError &&
-                    selected == null)
-                  const UiCard(
-                    child: Text('That order was not found in your account.'),
-                  ),
-                if (selected != null)
-                  _OrderDetails(orderId: requestedId as String),
-                for (final order in orders)
-                  if (order['id'] != requestedId)
-                    InkWell(
-                      onTap: () => Navigator.of(context).pushNamed(
-                        '/coach-order',
-                        arguments: order['id'],
-                      ),
-                      child: UiCard(
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.receipt_long_outlined,
-                              color: AppTheme.teal,
+class _CoachOrderTrackingScreenState extends State<CoachOrderTrackingScreen> {
+  late final CoachOrdersCubit _ordersCubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _ordersCubit = CoachOrdersCubit(AuthHiveHelper.memberId);
+  }
+
+  @override
+  void dispose() {
+    _ordersCubit.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<bool>(
+        stream: coachBarAvailabilityStream(),
+        initialData: true,
+        builder: (context, barSnapshot) {
+          if (!(barSnapshot.data ?? true)) {
+            return PhoneMockup(
+              screenId: 'coach-order',
+              title: 'Order tracking',
+              large: widget.large,
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ScreenHeading('My orders', eyebrow: 'Order tracking'),
+                  UiCard(child: Text('Bar service is currently unavailable.')),
+                ],
+              ),
+            );
+          }
+          return BlocBuilder<CoachOrdersCubit, CoachOrdersState>(
+            bloc: _ordersCubit,
+            builder: (context, ordersState) {
+              final requestedId = ModalRoute.of(context)?.settings.arguments;
+              final orders = ordersState.orders;
+              final selected = requestedId is String
+                  ? orders
+                      .where((order) => order['id'] == requestedId)
+                      .firstOrNull
+                  : null;
+
+              return PhoneMockup(
+                screenId: 'coach-order',
+                title: 'Order tracking',
+                large: widget.large,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ScreenHeading(
+                      selected == null
+                          ? 'My orders'
+                          : 'Order #${(requestedId as String).substring(0, 6)}',
+                      eyebrow: 'Order tracking',
+                      trailing: selected == null
+                          ? null
+                          : StatusPill(
+                              _statusLabel(selected['status']),
+                              positive: selected['status'] == 'ready',
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Order ${(order['id'] as String).substring(0, 6)}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            StatusPill(
-                              (order['status'] ?? 'placed')
-                                  .toString()
-                                  .toUpperCase(),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
-              ],
-            ),
+                    if (ordersState.isLoading)
+                      const Center(child: CircularProgressIndicator()),
+                    if (ordersState.hasError)
+                      const UiCard(
+                        child:
+                            Text('Unable to load your orders. Please retry.'),
+                      ),
+                    if (!ordersState.hasError &&
+                        !ordersState.isLoading &&
+                        orders.isEmpty)
+                      const UiCard(child: Text('You have no Bar orders yet.')),
+                    if (requestedId is String &&
+                        !ordersState.isLoading &&
+                        !ordersState.hasError &&
+                        selected == null)
+                      const UiCard(
+                        child:
+                            Text('That order was not found in your account.'),
+                      ),
+                    if (selected != null)
+                      _OrderDetails(orderId: requestedId as String),
+                    for (final order in orders)
+                      if (order['id'] != requestedId)
+                        InkWell(
+                          onTap: () => Navigator.of(context).pushNamed(
+                            '/coach-order',
+                            arguments: order['id'],
+                          ),
+                          child: UiCard(
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.receipt_long_outlined,
+                                  color: AppTheme.teal,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Order ${(order['id'] as String).substring(0, 6)}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                StatusPill(
+                                  (order['status'] ?? 'placed')
+                                      .toString()
+                                      .toUpperCase(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+              );
+            },
           );
         },
       );

@@ -4,6 +4,7 @@ import '../../../../core/services/firestore_service.dart';
 import '../../../customer_view/log_in/auth_hive_helper.dart';
 import '../../../admin_view/core/model/user_model.dart';
 import '../../state/coaching_scope.dart';
+import '../../state/coach_bar_availability.dart';
 import '../../widgets/coaching_widgets.dart';
 import '../../widgets/phone_mockup.dart';
 import 'widgets/coach_home_widgets.dart';
@@ -52,24 +53,27 @@ class _Screen4DState extends State<Screen4D> {
   Widget build(BuildContext context) {
     CoachingScope.of(context);
     return FutureBuilder<_CoachHomeData>(
-        future: _homeData,
-        builder: (context, snapshot) {
-          final data = snapshot.data;
-          final clients = data?.clients ?? const <UserModel>[];
-          return PhoneMockup(
-            screenId: '4D',
-            title: 'Coach home',
-            large: widget.large,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ScreenHeading(
-                  data?.name ?? 'Coach',
-                  eyebrow: 'Good evening',
-                  trailing: const StatusPill('COACH'),
-                ),
-                const GymOccupancyCard(),
-                GridView.count(
+      future: _homeData,
+      builder: (context, snapshot) {
+        final data = snapshot.data;
+        final clients = data?.clients ?? const <UserModel>[];
+        return PhoneMockup(
+          screenId: '4D',
+          title: 'Coach home',
+          large: widget.large,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ScreenHeading(
+                data?.name ?? 'Coach',
+                eyebrow: 'Good evening',
+                trailing: const StatusPill('COACH'),
+              ),
+              const GymOccupancyCard(),
+              StreamBuilder<bool>(
+                stream: coachBarAvailabilityStream(),
+                initialData: true,
+                builder: (context, barSnapshot) => GridView.count(
                   crossAxisCount: 4,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -83,12 +87,13 @@ class _Screen4DState extends State<Screen4D> {
                       onTap: () =>
                           Navigator.of(context).pushNamed('/coach-train'),
                     ),
-                    CoachShortcutCard(
-                      icon: Icons.local_cafe_outlined,
-                      label: 'Bar',
-                      onTap: () =>
-                          Navigator.of(context).pushNamed('/coach-bar'),
-                    ),
+                    if (barSnapshot.data ?? true)
+                      CoachShortcutCard(
+                        icon: Icons.local_cafe_outlined,
+                        label: 'Bar',
+                        onTap: () =>
+                            Navigator.of(context).pushNamed('/coach-bar'),
+                      ),
                     CoachShortcutCard(
                       icon: Icons.videocam,
                       label: 'Online',
@@ -101,59 +106,60 @@ class _Screen4DState extends State<Screen4D> {
                     ),
                   ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 10, 0, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Today’s sessions',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        '${clients.length}',
-                        style: const TextStyle(
-                          color: Color(0xFF6B7886),
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (snapshot.connectionState == ConnectionState.waiting)
-                  const Center(child: CircularProgressIndicator()),
-                if (snapshot.hasError)
-                  const UiCard(
-                    child: Text('Unable to load coach dashboard data.'),
-                  ),
-                if (!snapshot.hasError &&
-                    snapshot.connectionState != ConnectionState.waiting &&
-                    clients.isEmpty)
-                  const UiCard(
-                    child: Text('No assigned clients are available.'),
-                  ),
-                if (data != null)
-                  for (final client in clients.take(5))
-                    CoachSessionCard(
-                      initial: client.name.isEmpty
-                          ? '?'
-                          : client.name[0].toUpperCase(),
-                      name: client.name,
-                      detail: client.summarySubtitle,
-                      time: client.statusLabel,
-                      onTap: () => showAppNotice(
-                        context,
-                        'The plan editor does not yet load the selected client.',
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 10, 0, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Today’s sessions',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-              ],
-            ),
-          );
-        },
-      );
+                    Text(
+                      '${clients.length}',
+                      style: const TextStyle(
+                        color: Color(0xFF6B7886),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (snapshot.connectionState == ConnectionState.waiting)
+                const Center(child: CircularProgressIndicator()),
+              if (snapshot.hasError)
+                const UiCard(
+                  child: Text('Unable to load coach dashboard data.'),
+                ),
+              if (!snapshot.hasError &&
+                  snapshot.connectionState != ConnectionState.waiting &&
+                  clients.isEmpty)
+                const UiCard(
+                  child: Text('No assigned clients are available.'),
+                ),
+              if (data != null)
+                for (final client in clients.take(5))
+                  CoachSessionCard(
+                    initial: client.name.isEmpty
+                        ? '?'
+                        : client.name[0].toUpperCase(),
+                    name: client.name,
+                    detail: client.summarySubtitle,
+                    time: client.statusLabel,
+                    onTap: () => showAppNotice(
+                      context,
+                      'The plan editor does not yet load the selected client.',
+                    ),
+                  ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 
