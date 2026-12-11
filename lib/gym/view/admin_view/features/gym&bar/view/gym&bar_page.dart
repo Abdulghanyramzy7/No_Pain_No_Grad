@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:no_pain_no_grad/gym/core/const/appgradients.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/core/admin_header.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/core/view/admin_header.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar/hive_helper/hive_helper.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/Edit_Prices&History/view/Edit_Prices&History_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/gym_occupancy/gym_occupancy_view.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/features/gym_occupancy/view/gym_occupancy_view.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/overview/view/overview_page.dart';
 import 'package:no_pain_no_grad/gym/view/admin_view/features/control_on_users/view/usermanagement_page.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/policies/policies_view.dart';
-import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/bar_controller/items_controller.dart';
-import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar/cubit/cubit/bar_cubit.dart';
-import 'package:no_pain_no_grad/gym/view/customer_view/gym_bar/model/items_model.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/features/policies/policies/view/policies_view.dart';
+import 'package:no_pain_no_grad/gym/view/customer_view/features/gym_bar/cubit/items_controller.dart';
+import 'package:no_pain_no_grad/gym/view/admin_view/features/gym&bar/cubit/bar_cubit.dart';
+import 'package:no_pain_no_grad/gym/view/customer_view/features/gym_bar/model/items_model.dart';
 
 class GymBarPage extends StatelessWidget {
   GymBarPage({super.key});

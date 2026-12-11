@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:no_pain_no_grad/gym/core/models/occupancy/occupancy_store.dart';
-import 'gym_occupancy_state.dart';
+import './gym_occupancy_state.dart';
 
 class GymOccupancyCubit extends Cubit<GymOccupancyState> {
   final OccupancyStore _store = OccupancyStore.instance;
